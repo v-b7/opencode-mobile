@@ -1173,7 +1173,7 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                 ) {
                     val modelStatus = s.modelStatusLabel
                     if (modelStatus != null && s.subagent == null && !host.composerPanelCovers &&
-                        !holdsRequestPanelRoom && !lingersRequestPanel
+                        !holdsRequestPanelRoom && !lingersRequestPanel && !s.isAnsweringPermission
                     ) {
                         ComposerModelStatusLine(modelStatus)
                     }
