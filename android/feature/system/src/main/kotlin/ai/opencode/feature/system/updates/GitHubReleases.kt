@@ -19,7 +19,12 @@ import java.io.IOException
  * Reads this fork's newest GitHub Release: the API first, the website when the API rate-limits an
  * unauthenticated device.
  */
-internal class GitHubReleases(private val http: OkHttpClient) {
+internal class GitHubReleases(
+    private val http: OkHttpClient,
+    private val apiLatest: String = UpdateConfig.API_LATEST,
+    private val webLatest: String = UpdateConfig.WEB_LATEST,
+    private val repo: String = UpdateConfig.REPO,
+) {
     private class RateLimited : IOException("GitHub API rate limit")
 
     suspend fun latest(): UpdateRelease? = try {
@@ -29,7 +34,7 @@ internal class GitHubReleases(private val http: OkHttpClient) {
     }
 
     private fun fetchFromApi(): UpdateRelease? {
-        val request = Request.Builder().url(UpdateConfig.API_LATEST)
+        val request = Request.Builder().url(apiLatest)
             .header("Accept", "application/vnd.github+json")
             .header("User-Agent", UpdateConfig.USER_AGENT)
             .build()
@@ -66,14 +71,14 @@ internal class GitHubReleases(private val http: OkHttpClient) {
     private fun fetchFromWeb(): UpdateRelease? {
         val noRedirect = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
         val location = noRedirect.newCall(
-            Request.Builder().url(UpdateConfig.WEB_LATEST).header("User-Agent", UpdateConfig.USER_AGENT).build(),
+            Request.Builder().url(webLatest).header("User-Agent", UpdateConfig.USER_AGENT).build(),
         ).execute().use { response ->
             if (response.code == 404) return null
             response.header("Location") ?: throw IOException(localized(R.string.system_updates_error_http, response.code))
         }
         val tag = location.substringAfterLast("/tag/", "").takeIf { it.isNotBlank() } ?: return null
         val version = tag.removePrefix("v")
-        val base = "https://github.com/${UpdateConfig.REPO}/releases/download/$tag"
+        val base = "https://github.com/$repo/releases/download/$tag"
         val sums = runCatching { downloadText("$base/${UpdateConfig.SUMS_NAME}") }.getOrNull().orEmpty()
         val name = listOf(UpdateConfig.apkName(version), UpdateConfig.APK_FALLBACK_NAME)
             .firstOrNull { candidate -> checksumFor(sums, candidate) != null }
@@ -90,7 +95,7 @@ internal class GitHubReleases(private val http: OkHttpClient) {
             apkName = name,
             sha256 = checksumFor(sums, name),
             sizeBytes = size,
-            pageUrl = "https://github.com/${UpdateConfig.REPO}/releases/tag/$tag",
+            pageUrl = "https://github.com/$repo/releases/tag/$tag",
         )
     }
 

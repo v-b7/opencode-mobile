@@ -51,6 +51,10 @@ interface UpdateClient {
     suspend fun downloadAndInstall(release: UpdateRelease)
     suspend fun installPrepared(ready: UpdateState.ReadyToInstall)
     suspend fun reinstall(installing: UpdateState.Installing)
+
+    /** Reschedules (or cancels) the background check from the saved options. */
+    fun reschedule()
+
     fun onInstallResult(intent: Intent)
 
     companion object Key : DependencyKey<UpdateClient> {
@@ -66,6 +70,7 @@ interface UpdateClient {
             override suspend fun downloadAndInstall(release: UpdateRelease) = Unit
             override suspend fun installPrepared(ready: UpdateState.ReadyToInstall) = Unit
             override suspend fun reinstall(installing: UpdateState.Installing) = Unit
+            override fun reschedule() = Unit
             override fun onInstallResult(intent: Intent) = Unit
         }
     }
@@ -260,6 +265,8 @@ internal class LiveUpdateClient(private val context: Context) : UpdateClient {
 
     override suspend fun reinstall(installing: UpdateState.Installing) =
         installPrepared(UpdateState.ReadyToInstall(installing.release))
+
+    override fun reschedule() = UpdateScheduler.schedule(context)
 
     /** Downloads [release]; a download cut short earlier continues where it stopped. */
     private fun download(release: UpdateRelease): File {

@@ -1,6 +1,5 @@
 package ai.opencode.feature.settings
 
-import ai.opencode.core.dependencies.AppContext
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.sharing.SharedKey
 import ai.opencode.core.sharing.shared
@@ -14,7 +13,6 @@ import ai.opencode.feature.system.updates.UpdateConfig
 import ai.opencode.feature.system.updates.UpdateFrequency
 import ai.opencode.feature.system.updates.UpdateKeys
 import ai.opencode.feature.system.updates.UpdateRelease
-import ai.opencode.feature.system.updates.UpdateScheduler
 import ai.opencode.feature.system.updates.UpdateState
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
@@ -89,7 +87,7 @@ class UpdatesFeature : Reducer<UpdatesFeature.State, UpdatesFeature.Action> {
             } else {
                 Reduced(
                     state.copy(autoCheck = action.on),
-                    Effect.run { UpdateScheduler.schedule(dependency(AppContext)) },
+                    Effect.run { dependency(UpdateClient).reschedule() },
                 )
             }
         is Action.FrequencyChanged ->
@@ -98,7 +96,7 @@ class UpdatesFeature : Reducer<UpdatesFeature.State, UpdatesFeature.Action> {
             } else {
                 Reduced(
                     state.copy(frequency = action.frequency),
-                    Effect.run { UpdateScheduler.schedule(dependency(AppContext)) },
+                    Effect.run { dependency(UpdateClient).reschedule() },
                 )
             }
         is Action.NotifyChanged ->
