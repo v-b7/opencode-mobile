@@ -284,6 +284,9 @@ object DrawerTunables {
     val selection: DrawerSelectionStyle = DrawerSelectionStyle.Fill
     /** Selected fill. */
     const val selectionOpacity: Float = 0.14f
+    /** Working row tint (the Working green over the drawer canvas), light and dark appearance. */
+    const val workingTintLight: Float = 0.10f
+    const val workingTintDark: Float = 0.16f
     /** Search button size. */
     val searchSize: Dp = 44.dp
     /** Project icon size. */

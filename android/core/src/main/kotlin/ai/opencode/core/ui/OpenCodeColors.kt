@@ -90,6 +90,11 @@ class OpenCodeColors(
     val danger: Color,
     /** Needs attention without having failed: a rejected sign-in, a weak connection, a paste that didn't work. */
     val warning: Color,
+    /**
+     * Working sessions: the drawer's in-progress rows (title, ring and row tint). A fixed green in
+     * every theme, like [warning], deep enough in light to stay readable on its own tinted row.
+     */
+    val working: Color,
     private val bodyTextResolver: (Double) -> Color,
 ) {
     /** Prose at [tone] (`0..1`) between canvas and text, mixed in OKLab. */
@@ -169,6 +174,7 @@ class OpenCodeColors(
                 destructive = SystemColors.red(isDark).color,
                 danger = (if (system) SystemColors.red(isDark) else v.diffRemovedText).color,
                 warning = SystemColors.orange(isDark).color,
+                working = WorkingGreen.of(isDark).color,
                 bodyTextResolver = bodyResolver,
             )
         }
@@ -186,6 +192,14 @@ internal object DesktopAccent {
     /** `--v2-border-border-base`: black at 10% (light), white at 10% (dark). */
     val borderBaseLight = Color(0x1A000000)
     val borderBaseDark = Color(0x1AFFFFFF)
+}
+
+/**
+ * The Working green, fixed in both appearances and every theme: light `#127539` holds 4.5:1 on its
+ * own 10% row tint, dark `#6BD586` is the OpenCode theme's green at 10:1 on the drawer canvas.
+ */
+internal object WorkingGreen {
+    fun of(isDark: Boolean): ThemeRGBA = if (isDark) ThemeRGBA(0.4196, 0.8353, 0.5255) else ThemeRGBA(0.0706, 0.4588, 0.2235)
 }
 
 /** System colours the System theme reads that have no field in [ThemeVariant]. */

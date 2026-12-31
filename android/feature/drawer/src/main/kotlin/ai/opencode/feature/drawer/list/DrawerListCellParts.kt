@@ -102,14 +102,19 @@ object DrawerListFonts {
 }
 
 /**
- * The Working ring: an open arc (72 % of the circle, 1.8 dp, round caps) with a fading tail, turned
+ * The Working ring in the Working green: an open arc (72 % of the circle, 1.8 dp, round caps) with a fading tail, turned
  * once every 0.8 s in the draw phase (no recomposition or positional layer invalidation per frame).
  * Pass `isSpinning = running && !reduceMotion`: it stops under reduce motion and while the drawer
  * is hidden. [opaqueTail] (high contrast) draws the tail at full strength. Size it with [modifier].
+ * [color] defaults to the theme's Working green.
  */
 @Composable
-fun DrawerListActivityRing(isSpinning: Boolean, opaqueTail: Boolean, modifier: Modifier = Modifier) {
-    val color = OpenCodeTheme.colors.secondaryText
+fun DrawerListActivityRing(
+    isSpinning: Boolean,
+    opaqueTail: Boolean,
+    modifier: Modifier = Modifier,
+    color: Color = OpenCodeTheme.colors.working,
+) {
     val tail = if (opaqueTail) color else color.copy(alpha = 0f)
     // Half an ambient sweep per turn (`AmbientClock`, so every ring turns in step). Holds still
     // while the drawer is hidden or TalkBack explores by touch.

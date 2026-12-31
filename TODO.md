@@ -1,7 +1,7 @@
 # TODO
 
 - [ ] Check what new features the other forks have added
-- [ ] Mark working tabs with a different color
+- [x] Mark working tabs with a different color (working session rows in the drawer: green row tint + green title + green ring)
 
 ## What differs from the official build (fork checklist)
 
