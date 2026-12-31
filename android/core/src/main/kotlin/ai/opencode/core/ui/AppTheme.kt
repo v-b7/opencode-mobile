@@ -32,16 +32,20 @@ enum class AppTheme(val rawValue: String, private val brandTitle: String?) {
     @SerialName("catppuccin") Catppuccin("catppuccin", "Catppuccin"),
     @SerialName("catppuccin-frappe") CatppuccinFrappe("catppuccin-frappe", "Catppuccin Frappe"),
     @SerialName("catppuccin-macchiato") CatppuccinMacchiato("catppuccin-macchiato", "Catppuccin Macchiato"),
+    @SerialName("cinema") Cinema("cinema", "Cinema"),
     @SerialName("cobalt2") Cobalt2("cobalt2", "Cobalt2"),
+    @SerialName("cosy") Cosy("cosy", "Cosy"),
     @SerialName("cursor") Cursor("cursor", "Cursor"),
     @SerialName("cyberdream") Cyberdream("cyberdream", "Cyberdream"),
     @SerialName("dracula") Dracula("dracula", "Dracula"),
     @SerialName("dune") Dune("dune", "Dune"),
+    @SerialName("dusk") Dusk("dusk", "Dusk"),
     @SerialName("eink") EInk("eink", "E-Ink"),
     @SerialName("espresso") Espresso("espresso", "Espresso"),
     @SerialName("everforest") Everforest("everforest", "Everforest"),
     @SerialName("flexoki") Flexoki("flexoki", "Flexoki"),
     @SerialName("github") GitHub("github", "GitHub"),
+    @SerialName("grove") Grove("grove", "Grove"),
     @SerialName("gruvbox") Gruvbox("gruvbox", "Gruvbox"),
     @SerialName("kanagawa") Kanagawa("kanagawa", "Kanagawa"),
     @SerialName("lucent-orng") LucentOrng("lucent-orng", "Lucent Orng"),
@@ -50,8 +54,10 @@ enum class AppTheme(val rawValue: String, private val brandTitle: String?) {
     @SerialName("mercury") Mercury("mercury", "Mercury"),
     @SerialName("modus") Modus("modus", "Modus"),
     @SerialName("monokai") Monokai("monokai", "Monokai"),
+    @SerialName("neon") Neon("neon", "Neon"),
     @SerialName("nightowl") NightOwl("nightowl", "Night Owl"),
     @SerialName("nord") Nord("nord", "Nord"),
+    @SerialName("ocean") Ocean("ocean", "Ocean"),
     @SerialName("one-dark") OneDark("one-dark", "One Dark"),
     @SerialName("onedarkpro") OneDarkPro("onedarkpro", "One Dark Pro"),
     @SerialName("orng") Orng("orng", "Orng"),
@@ -406,6 +412,14 @@ object ThemePalette {
     val witchhazel: ThemeDefinition get() = GeneratedThemePalettes.witchhazel
     val zenburn: ThemeDefinition get() = GeneratedThemePalettes.zenburn
 
+    // Android-only Kinostash presets (KinostashThemes.kt).
+    val cinema: ThemeDefinition get() = KinostashThemePalettes.cinema
+    val cosy: ThemeDefinition get() = KinostashThemePalettes.cosy
+    val dusk: ThemeDefinition get() = KinostashThemePalettes.dusk
+    val grove: ThemeDefinition get() = KinostashThemePalettes.grove
+    val neon: ThemeDefinition get() = KinostashThemePalettes.neon
+    val ocean: ThemeDefinition get() = KinostashThemePalettes.ocean
+
     fun definition(theme: AppTheme): ThemeDefinition = when (theme) {
         AppTheme.System -> system
         AppTheme.OpenCode -> BrandPalette.opencode
@@ -417,16 +431,20 @@ object ThemePalette {
         AppTheme.Catppuccin -> catppuccin
         AppTheme.CatppuccinFrappe -> catppuccinFrappe
         AppTheme.CatppuccinMacchiato -> catppuccinMacchiato
+        AppTheme.Cinema -> cinema
         AppTheme.Cobalt2 -> cobalt2
+        AppTheme.Cosy -> cosy
         AppTheme.Cursor -> cursor
         AppTheme.Cyberdream -> cyberdream
         AppTheme.Dracula -> dracula
         AppTheme.Dune -> dune
+        AppTheme.Dusk -> dusk
         AppTheme.EInk -> eink
         AppTheme.Espresso -> espresso
         AppTheme.Everforest -> everforest
         AppTheme.Flexoki -> flexoki
         AppTheme.GitHub -> github
+        AppTheme.Grove -> grove
         AppTheme.Gruvbox -> gruvbox
         AppTheme.Kanagawa -> kanagawa
         AppTheme.LucentOrng -> lucentOrng
@@ -435,8 +453,10 @@ object ThemePalette {
         AppTheme.Mercury -> mercury
         AppTheme.Modus -> modus
         AppTheme.Monokai -> monokai
+        AppTheme.Neon -> neon
         AppTheme.NightOwl -> nightowl
         AppTheme.Nord -> nord
+        AppTheme.Ocean -> ocean
         AppTheme.OneDark -> oneDark
         AppTheme.OneDarkPro -> onedarkpro
         AppTheme.Orng -> orng
