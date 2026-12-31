@@ -249,11 +249,13 @@ def main() -> int:
 
     # The build reads android/VERSION; commit it before tagging so the tag names a clean tree.
     previous_version = VERSION_FILE.read_text(encoding="utf-8").strip() if VERSION_FILE.exists() else ""
-    VERSION_FILE.write_text(version + "\n", encoding="utf-8")
     if previous_version != version:
+        VERSION_FILE.write_text(version + "\n", encoding="utf-8")
         git("add", str(VERSION_FILE.relative_to(ROOT)))
         git("commit", "-m", f"Release {version}", "--", str(VERSION_FILE.relative_to(ROOT)))
         print(f"Committed VERSION {previous_version} -> {version}")
+    elif git("status", "--porcelain"):
+        die("The worktree has uncommitted changes; commit them first.")
 
     apk = build(version)
     verify_signature(apk)
