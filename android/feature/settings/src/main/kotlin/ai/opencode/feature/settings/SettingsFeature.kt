@@ -65,6 +65,8 @@ sealed interface SettingsPage {
     data class WhatsNewDetail(val entryID: String) : SettingsPage
     /** What's New › Smaller Changes. */
     data object WhatsNewSmallerChanges : SettingsPage
+    /** Settings › Updates: GitHub releases, check now, download and install, automatic checks. */
+    data object Updates : SettingsPage
     /** Settings › Developer › Server Details. */
     data object ServerDetails : SettingsPage
     /** Settings › Experimental; [focus] scrolls to and tints that experiment's row (What's New). */
@@ -105,6 +107,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         /** The title of the session Open at Launch names on this server, while one is named. Home fills it. */
         val openAtLaunchTitle: String? = null,
         val whatsNew: WhatsNewFeature.State = WhatsNewFeature.State(),
+        val updates: UpdatesFeature.State = UpdatesFeature.State(),
         val serverDetails: ServerDetailsFeature.State? = null,
         val connections: ConnectionsFeature.State? = null,
         val modelVisibility: ModelVisibilityFeature.State? = null,
@@ -160,6 +163,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
 
         data class Settings(val action: HomeSettingsFeature.Action) : Action
         data class WhatsNew(val action: WhatsNewFeature.Action) : Action
+        data class Updates(val action: UpdatesFeature.Action) : Action
         data class ServerDetails(val action: ServerDetailsFeature.Action) : Action
         data class Connections(val action: ConnectionsFeature.Action) : Action
         data class ModelVisibility(val action: ModelVisibilityFeature.Action) : Action
@@ -210,6 +214,13 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
             child = WhatsNewFeature(),
         ),
         scope(
+            state = { it.updates },
+            setState = { s, c -> s.copy(updates = c) },
+            action = { (it as? Action.Updates)?.action },
+            embed = { Action.Updates(it) },
+            child = UpdatesFeature(),
+        ),
+        scope(
             state = { it.voice },
             setState = { s, c -> s.copy(voice = c) },
             action = { (it as? Action.Voice)?.action },
@@ -249,7 +260,10 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         Action.Task -> {
             // Until Home hands the server over (HomeChanged), Settings shows the last connected one.
             val server = state.server ?: shared(ServerSharedKeys.savedServer).value
-            Reduced(state.copy(server = server, voice = state.voice.copy(server = server)))
+            Reduced(
+                state.copy(server = server, voice = state.voice.copy(server = server)),
+                Effect.send(Action.Updates(UpdatesFeature.Action.Task)),
+            )
         }
         Action.ServersTapped -> Reduced(state)
         is Action.HomeChanged -> {
@@ -295,7 +309,7 @@ class SettingsFeature : Reducer<SettingsFeature.State, SettingsFeature.Action> {
         )
         is Action.Settings -> Reduced(state)
         is Action.WhatsNew -> whatsNew(state, action.action)
-        is Action.ServerDetails, is Action.ModelVisibility, is Action.Voice -> Reduced(state)
+        is Action.ServerDetails, is Action.ModelVisibility, is Action.Voice, is Action.Updates -> Reduced(state)
         is Action.Connections -> {
             val child = action.action
             val connected = child is ConnectionsFeature.Action.ConnectFinished && child.status == OpenCodeOAuthStatus.Complete

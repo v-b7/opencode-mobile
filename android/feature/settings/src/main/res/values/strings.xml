@@ -333,4 +333,36 @@
     <string name="settings_diagnosis_retry">Retry Connection</string>
     <string name="settings_diagnosis_check_passed">Passed</string>
     <string name="settings_diagnosis_check_warning">Warning</string>
-    <string name="settings_diagnosis_check_failed">Failed</string></resources>
+    <string name="settings_diagnosis_check_failed">Failed</string>
+
+    <!-- Updates -->
+    <string name="settings_updates_title">Updates</string>
+    <string name="settings_updates_badge">Update</string>
+    <string name="settings_updates_section_header">App Updates</string>
+    <string name="settings_updates_debug_note">This debug build has its own package name, so in-app updates apply to release builds only.</string>
+    <string name="settings_updates_version">Version</string>
+    <string name="settings_updates_version_value">%1$s (%2$s)</string>
+    <string name="settings_updates_last_checked">Last Checked</string>
+    <string name="settings_updates_never_checked">Not checked yet</string>
+    <string name="settings_updates_check_now">Check Now</string>
+    <string name="settings_updates_checking">Checking…</string>
+    <string name="settings_updates_up_to_date">You have the latest version.</string>
+    <string name="settings_updates_available">Version %1$s is available (%2$s).</string>
+    <string name="settings_updates_available_unknown_size">Version %1$s is available.</string>
+    <string name="settings_updates_downloading">Downloading %1$s… %2$d%%</string>
+    <string name="settings_updates_ready">Version %1$s is downloaded and verified. Tap Install.</string>
+    <string name="settings_updates_installing">Installing %1$s… confirm in the system dialog. (The first time, Android asks you to allow installs from OpenCode.) If no dialog appeared or you closed it, tap Install Again. The download is kept, so nothing is downloaded twice.</string>
+    <string name="settings_updates_download_and_install">Download &amp; Install %1$s</string>
+    <string name="settings_updates_install">Install %1$s</string>
+    <string name="settings_updates_install_again">Install Again</string>
+    <string name="settings_updates_try_again">Try Again</string>
+    <string name="settings_updates_release_notes_link">Release Notes &amp; All Versions</string>
+    <string name="settings_updates_options_header">Automatic Checks</string>
+    <string name="settings_updates_options_footer">Automatic checks look for new versions on GitHub. Updates download only on Wi-Fi, never on mobile data.</string>
+    <string name="settings_updates_auto_check">Check for Updates Automatically</string>
+    <string name="settings_updates_frequency">How Often</string>
+    <string name="settings_updates_frequency_daily">Daily</string>
+    <string name="settings_updates_frequency_weekly">Weekly</string>
+    <string name="settings_updates_notify">Notify Me About Updates</string>
+    <string name="settings_updates_auto_download">Download Updates Automatically on Wi-Fi</string>
+</resources>

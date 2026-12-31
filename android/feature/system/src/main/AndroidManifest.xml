@@ -16,6 +16,11 @@
     </queries>
 
     <application>
+        <!-- The system installer's answer for an in-app update session. -->
+        <receiver
+            android:name=".updates.UpdateInstallReceiver"
+            android:exported="false" />
+
         <!-- Static shortcuts (New Session), App Actions capabilities and direct-share targets
              attach to the launcher activity, which :app declares. -->
         <activity

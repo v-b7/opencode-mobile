@@ -29,6 +29,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import ai.opencode.core.dependencies.dependency
 import ai.opencode.devtools.DevToolsClient
 import ai.opencode.feature.settings.AppVersion
+import ai.opencode.feature.system.updates.UpdateClient
+import ai.opencode.feature.system.updates.UpdateScheduler
 import ai.opencode.feature.system.liveactivity.DictationLiveActivityClient
 import ai.opencode.feature.system.liveactivity.SessionLiveActivityClient
 import ai.opencode.feature.system.liveactivity.VoiceLiveActivityClient
@@ -128,6 +130,9 @@ class OpenCodeApplication : Application(), Configuration.Provider {
         // Version, distribution, model, system.
         val device = dependency(DevToolsClient).device()
         AppLog.app.notice { "Launch: ${AppVersion.current.label}, ${device.distribution}, ${device.model}, ${device.system}" }
+        // In-app updates: keep the background check scheduled, and look now if one is due.
+        UpdateScheduler.schedule(this)
+        launchScope.launch { dependency(UpdateClient).checkIfDue() }
         // A call, a recording or a followed run never outlives its process: end any ongoing
         // notification a killed process left behind.
         val voiceActivity = dependency(VoiceLiveActivityClient)

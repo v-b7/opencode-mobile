@@ -26,6 +26,8 @@ object SystemNotificationChannels {
     const val PUSH_FAILED = "push-failed"
     /** The share sheet's “sent” and “continue” notices. */
     const val SHARE = "share"
+    /** A newer version of the app is on GitHub. */
+    const val APP_UPDATES = "app-updates"
 
     fun ensure(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -53,6 +55,7 @@ object SystemNotificationChannels {
                 NotificationChannel(SHARE, context.getString(R.string.system_channel_shared_items), NotificationManager.IMPORTANCE_DEFAULT).apply {
                     setShowBadge(false)
                 },
+                NotificationChannel(APP_UPDATES, context.getString(R.string.system_channel_app_updates), NotificationManager.IMPORTANCE_DEFAULT),
             ),
         )
     }

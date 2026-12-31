@@ -194,5 +194,27 @@
     <string name="system_share_pinned_header">Pinned</string>
     <string name="system_share_recents_header">Recents</string>
 
+    <!-- In-app updates -->
+    <string name="system_channel_app_updates">App Updates</string>
+    <string name="system_updates_error_check">Couldn’t check for updates: %1$s</string>
+    <string name="system_updates_error_no_apk">No APK for this release</string>
+    <string name="system_updates_error_checksum_missing">The release has no checksum; refusing to install</string>
+    <string name="system_updates_error_checksum_mismatch">Checksum mismatch; the download is corrupted</string>
+    <string name="system_updates_error_not_apk">Not a valid APK</string>
+    <string name="system_updates_error_wrong_app">The update is for a different app</string>
+    <string name="system_updates_error_wrong_key">The update is not signed with the same key as the installed app</string>
+    <string name="system_updates_error_download">Download failed (HTTP %1$d)</string>
+    <string name="system_updates_error_empty_download">Empty download</string>
+    <string name="system_updates_error_save">Couldn’t save the update</string>
+    <string name="system_updates_error_http">HTTP %1$d</string>
+    <string name="system_updates_install_cancelled">Install was cancelled. Tap Install to try again.</string>
+    <string name="system_updates_install_failed">Install failed: %1$s</string>
+    <string name="system_updates_install_status">status %1$d</string>
+    <string name="system_updates_offline_ready">Couldn’t reach GitHub, but the downloaded update can still be installed.</string>
+    <string name="system_updates_notification_title">OpenCode %1$s is available</string>
+    <string name="system_updates_notification_ready">Downloaded. Tap to install.</string>
+    <string name="system_updates_notification_tap">Tap to update.</string>
+    <string name="system_updates_notification_text">A new version of OpenCode is ready.</string>
+
     <!-- Widget configuration -->
 </resources>
