@@ -21,4 +21,4 @@
 - [x] In-app updater (Kinostash's full set): GitHub latest-release check with web fallback, SHA-256 + signer verification, resumable download, `PackageInstaller` install; auto-check daily/weekly, notification, Wi-Fi auto-download
 - [x] Settings row → Updates page (version, last checked, Check now, status/actions, release notes link, update toggles)
 - [ ] New UI strings translated (`scripts/translate.py all` needs the opencode CLI; strings show in English until then)
-- [ ] First release published (`python android/scripts/publish-release.py`)
+- [x] First releases published: `v0.9.20.1` (installed on Pixel 4) and `v0.9.20.2`; in-app update 0.9.20.1 → 0.9.20.2 verified on the Pixel 4 (Check Now → Download & Install → system confirm → 0.9.20.2, data kept; red icon, unknown-sources prompt, Install Again after cancel, dark/light Updates page)
