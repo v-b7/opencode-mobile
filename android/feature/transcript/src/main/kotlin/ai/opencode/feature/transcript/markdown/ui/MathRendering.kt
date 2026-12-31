@@ -2,6 +2,7 @@ package ai.opencode.feature.transcript.markdown.ui
 
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.feature.transcript.R
+import ai.opencode.feature.transcript.markdown.MathSource
 import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock
 import ai.opencode.feature.transcript.selection.LocalTranscriptReplySelection
 import ai.opencode.feature.transcript.selection.TranscriptSelectionLeafKey
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -40,20 +42,28 @@ import ru.noties.jlatexmath.awt.AndroidGraphics2D
 import ru.noties.jlatexmath.awt.Color as TeXColor
 
 /**
- * TeX typeset into template images (alpha masks) that take the colour of the text around them via a
- * tint, so light, dark and a done task's secondary all reuse one image. Null for source jlatexmath
- * can't parse.
+ * TeX typeset into images. An uncoloured formula is a template (alpha mask) that takes the
+ * colour of the text around it via a tint, so light, dark and a done task's secondary all reuse
+ * one image; a formula with colours written in its TeX keeps them, with the surrounding text
+ * colour as its default. Null for source jlatexmath can't parse.
  */
 object MathRenderer {
     class Rendered(
         val image: ImageBitmap,
         /** How far the math reaches below its baseline, in px. */
         val descent: Float,
+        /** The image carries TeX colours; draw it untinted. */
+        val preservesColors: Boolean = false,
     )
 
     private class Entry(val rendered: Rendered?)
 
+    private const val DEFAULT_TINT = -16777216
+
     private val cache = object : LruCache<String, Entry>(400) {}
+
+    /** Whether each source colours any of its glyphs. */
+    private val coloredSources = object : LruCache<String, Boolean>(400) {}
 
     /**
      * Whether jlatexmath typeset each source, whatever size it was drawn at: a formula parses or
@@ -66,17 +76,24 @@ object MathRenderer {
     var rendersForTesting = 0
         private set
 
-    /** [fontSizePx] is the typeset size in pixels. */
-    fun render(source: String, fontSizePx: Float, display: Boolean): Rendered? {
-        val key = "${if (display) "display" else "inline"}|$fontSizePx|$source"
+    /**
+     * [fontSizePx] is the typeset size in pixels; [tint] is the colour of text the formula has no
+     * colour of its own (packed ARGB).
+     */
+    fun render(source: String, fontSizePx: Float, display: Boolean, tint: Int = DEFAULT_TINT): Rendered? {
+        val baseKey = "${if (display) "display" else "inline"}|$fontSizePx|$source"
+        val knownColored = coloredSources.get(source)
+        val key = if (knownColored == true) "$baseKey|$tint" else baseKey
         cache.get(key)?.let { return it.rendered }
         rendersForTesting += 1
+        var colored = false
         val rendered = runCatching {
-            val icon = TeXFormula(source).TeXIconBuilder()
+            val icon = TeXFormula(MathSource.normalize(source)).TeXIconBuilder()
                 .setStyle(if (display) TeXConstants.STYLE_DISPLAY else TeXConstants.STYLE_TEXT)
                 .setSize(fontSizePx)
-                .setFGColor(TeXColor(0xFF000000.toInt()))
+                .setFGColor(TeXColor(tint))
                 .build()
+            colored = icon.isColored
             val width = icon.iconWidth
             val height = icon.iconHeight
             if (width <= 0 || height <= 0) return@runCatching null
@@ -84,9 +101,11 @@ object MathRenderer {
             val graphics = AndroidGraphics2D()
             graphics.setCanvas(Canvas(bitmap))
             icon.paintIcon(null, graphics, 0, 0)
-            Rendered(bitmap.asImageBitmap(), icon.iconDepth.toFloat())
+            Rendered(bitmap.asImageBitmap(), icon.iconDepth.toFloat(), colored)
         }.getOrNull()
-        cache.put(key, Entry(rendered))
+        val entryKey = if (rendered != null && knownColored == null && rendered.preservesColors) "$baseKey|$tint" else key
+        cache.put(entryKey, Entry(rendered))
+        if (knownColored == null) coloredSources.put(source, rendered?.preservesColors == true)
         typesetCache.put(typesetKey(source, display), rendered != null)
         return rendered
     }
@@ -132,7 +151,9 @@ fun MathDisplayView(math: OpenCodeMarkdownBlock.MathBlock, selection: Transcript
     val density = LocalDensity.current
     val colors = OpenCodeTheme.colors
     val fontSizePx = InlineMath.fontSizePx(MarkdownStyle.bodyTextSize, density) * 1.15f
-    val rendered = remember(math.source, fontSizePx) { MathRenderer.render(math.source, fontSizePx, display = true) }
+    val rendered = remember(math.source, fontSizePx, colors.text) {
+        MathRenderer.render(math.source, fontSizePx, display = true, tint = colors.text.toArgb())
+    }
     // In a reply a hold selects the equation; a hold on one already selected lifts it to drag as
     // its TeX.
     val equationDescription = stringResource(R.string.transcript_equation_description)
@@ -160,7 +181,7 @@ fun MathDisplayView(math: OpenCodeMarkdownBlock.MathBlock, selection: Transcript
             Image(
                 bitmap = rendered.image,
                 contentDescription = null,
-                colorFilter = ColorFilter.tint(colors.text),
+                colorFilter = if (rendered.preservesColors) null else ColorFilter.tint(colors.text),
                 modifier = Modifier.padding(vertical = 4.dp).then(image),
             )
         } else if (replySelection != null && selection != null) {

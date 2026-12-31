@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.LinkInteractionListener
@@ -317,7 +318,13 @@ object MarkdownPresentation {
                             }
                             endCodeIsolate(runOffset)
                             val sizePx = InlineMath.fontSizePx(options.textSize, density)
-                            val rendered = MathRenderer.render(run.text, sizePx, delimiter == MathSyntax.Delimiter.DoubleDollar)
+                            val tint = if (run.secondary) colors.secondaryText else options.foreground
+                            val rendered = MathRenderer.render(
+                                run.text,
+                                sizePx,
+                                delimiter == MathSyntax.Delimiter.DoubleDollar,
+                                tint.toArgb(),
+                            )
                             if (rendered == null) {
                                 // Source jlatexmath can't typeset reads as code, as written.
                                 val start = length
@@ -328,7 +335,6 @@ object MarkdownPresentation {
                                 val id = "math:$groupIndex:$runIndex"
                                 atomics += AtomicRun(length, length + run.text.length, delimiter.open + run.text + delimiter.close)
                                 appendInlineContent(id, run.text)
-                                val tint = if (run.secondary) colors.secondaryText else options.foreground
                                 inlineContent[id] = mathContent(rendered, tint, density)
                             }
                             runOffset += run.text.length
@@ -636,7 +642,7 @@ object MarkdownPresentation {
         val placeholder = with(density) { Placeholder(width.toSp(), ascent.toSp(), PlaceholderVerticalAlign.AboveBaseline) }
         return InlineTextContent(placeholder) {
             Canvas(Modifier.fillMaxSize()) {
-                drawImage(rendered.image, colorFilter = ColorFilter.tint(tint))
+                drawImage(rendered.image, colorFilter = if (rendered.preservesColors) null else ColorFilter.tint(tint))
             }
         }
     }

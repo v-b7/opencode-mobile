@@ -122,6 +122,35 @@ class MathAndMermaidTests {
         assertEquals(markdown, OpenCodeMarkdownBlock.markdown(OpenCodeMarkdownBlock.blocks(markdown, inlineCache = null)))
     }
 
+    @Test fun colorCommandsBecomeTextcolor() {
+        assertEquals("\\textcolor{#ef4444}{\\text{hi}}", MathSource.normalize("\\color{#ef4444}{\\text{hi}}"))
+        assertEquals("\\textcolor{red}{ x + y}", MathSource.normalize("\\color{red} x + y"))
+        assertEquals("{\\textcolor{red}{ x + y}}", MathSource.normalize("{\\color{red} x + y}"))
+        assertEquals(
+            "\\textcolor{red}{ a \\textcolor{blue}{ b}}",
+            MathSource.normalize("\\color{red} a \\color{blue} b"),
+        )
+        assertEquals("\\textcolor{#f59e0b}{a}\\textcolor{#22c55e}{b}", MathSource.normalize("\\color {#f59e0b} {a}\\color{#22c55e}{b}"))
+        assertEquals(
+            "\\textcolor{#ef4444}{\\text{\\textbf{Critical}\\ — blocking}}",
+            MathSource.normalize("\\color{#ef4444}{\\text{\\textbf{Critical} — blocking}}"),
+        )
+    }
+
+    @Test fun otherColorCommandsAndEscapesStayText() {
+        for (source in listOf(
+            "x^2 + y^2",
+            "\\textcolor{#ef4444}{x}",
+            "\\colorbox{red}{x}",
+            "\\fgcolor{red}{x}",
+            "\\\\color{#ef4444}{x}",
+            "\\color{#ef4444}{x",
+            "\\text{\\textbf{Critical}}",
+        )) {
+            assertEquals(source, MathSource.normalize(source))
+        }
+    }
+
     // Display math
 
     @Test fun displayMathBlocks() {
