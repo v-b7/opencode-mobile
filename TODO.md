@@ -1,6 +1,7 @@
 # TODO
 
 - [ ] Check what new features the other forks have added
+- [ ] Mark working tabs with a different color
 
 ## What differs from the official build (fork checklist)
 
