@@ -50,7 +50,7 @@ class DrawerSpacingTests {
         // and rows are 48 dp touch targets.
         val shipped: List<Triple<String, Dp, Float>> = listOf(
             Triple("drawer.row.height", DrawerTunables.rowHeight, 48f),
-            Triple("drawer.row.gap", DrawerTunables.rowGap, 0f),
+            Triple("drawer.row.gap", DrawerTunables.rowGap, 4f),
             Triple("drawer.row.edge", DrawerTunables.rowEdge, 10f),
             Triple("drawer.row.textInset", DrawerTunables.textInset, 10f),
             Triple("drawer.row.trailingInset", DrawerTunables.trailingInset, 12f),

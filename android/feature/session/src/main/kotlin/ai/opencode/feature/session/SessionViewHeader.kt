@@ -251,6 +251,9 @@ internal fun SessionHeaderControls(
 
 private const val CATCH_UP_COMPOSER_INSET = 12f
 
+/** Fork: extra room from the screen's trailing edge for the header's context readout; its tap target stays its own. */
+private val CONTEXT_BUTTON_END_INSET = 12.dp
+
 /** Material 3's small top app bar height. */
 private val TOP_APP_BAR_HEIGHT = 64.dp
 
@@ -436,7 +439,9 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
                 label = label,
                 value = value,
                 onClick = { expanded = true },
-                modifier = Modifier.accessibilityFocusTarget(more),
+                modifier = Modifier
+                    .padding(end = CONTEXT_BUTTON_END_INSET)
+                    .accessibilityFocusTarget(more),
             )
         } else {
             OpenCodeIconButton(

@@ -454,6 +454,8 @@ internal data class ComposerSnapshot(
     val modelLabel: String,
     val modelShortName: String,
     val chipLevelLabel: String?,
+    /** Fork: "Opus 5.5 · High · 42 tok/s" above the composer. */
+    val modelStatusLabel: String?,
     val backgroundAgents: Int,
     val backgroundShells: Int,
     val backgroundScripts: Int,
@@ -512,6 +514,7 @@ internal data class ComposerSnapshot(
                 modelLabel = state.currentModelLabel,
                 modelShortName = state.currentModelShortName,
                 chipLevelLabel = chipLevelLabel(state),
+                modelStatusLabel = state.modelStatusLabel,
                 backgroundAgents = state.activeSubagents.size,
                 backgroundShells = state.backgroundShells.size,
                 backgroundScripts = state.backgroundScripts.size,
@@ -1107,8 +1110,23 @@ private fun SessionComposerEnv.ComposerAreaContent(modifier: Modifier) {
                     hidden = docksRequest,
                     reduceMotion = reducedMotion,
                 )
-                Box {
-                    ComposerCapsule()
+                // Fork: the model status caption sits above the capsule; the wrapper is the top the
+                // bottom scroll fade and autocomplete measure, so the caption is cleared with the surface.
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .onGloballyPositioned { host.surfaceTopInWindow = it.boundsInWindow().top },
+                    verticalArrangement = Arrangement.spacedBy(ComposerTunables.modelStatusGap.dp),
+                ) {
+                    val modelStatus = s.modelStatusLabel
+                    if (modelStatus != null && s.subagent == null && !host.composerPanelCovers &&
+                        !holdsRequestPanelRoom && !lingersRequestPanel
+                    ) {
+                        ComposerModelStatusLine(modelStatus)
+                    }
+                    Box(Modifier.fillMaxWidth()) {
+                        ComposerCapsule()
+                    }
                 }
             }
         }
@@ -1381,9 +1399,6 @@ private fun SessionComposerEnv.ComposerCapsule() {
     Box(
         Modifier
             .fillMaxWidth()
-            .onGloballyPositioned {
-                host.surfaceTopInWindow = it.boundsInWindow().top
-            }
             .layout { measurable, constraints ->
                 val bar = measurable.measure(constraints.offset(vertical = -room().dp.roundToPx()))
                 // Measuring a self-animating permission updates its height. Reserve that

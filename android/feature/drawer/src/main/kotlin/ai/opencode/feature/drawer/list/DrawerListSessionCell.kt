@@ -178,12 +178,29 @@ fun DrawerListSessionCell(
     val failed = row.unsent == DrawerListRow.Unsent.Failed
     val hasStatus = row.indicator != Indicator.none || failed
     val working = row.indicator == Indicator.running
-    val workingTint = when {
-        !working || row.muted -> 0f
-        colors.isDark -> DrawerTunables.workingTintDark
-        else -> DrawerTunables.workingTintLight
+    val attention = row.indicator == Indicator.attention
+    val unread = row.indicator == Indicator.unread
+    // Fork: waiting, failed, unread and working rows wear their status colour on the row and title.
+    val stateColor: Color? = when {
+        attention -> colors.warning
+        failed -> colors.danger
+        unread -> colors.signal
+        working -> colors.working
+        else -> null
     }
-    val emphasized = row.indicator == Indicator.attention || row.indicator == Indicator.unread || failed
+    val stateTitleColor: Color? = when {
+        attention -> colors.warningText
+        failed -> colors.danger
+        unread -> colors.signal
+        working -> colors.working
+        else -> null
+    }
+    val stateTint = when {
+        row.muted || stateColor == null -> 0f
+        colors.isDark -> DrawerTunables.stateTintDark
+        else -> DrawerTunables.stateTintLight
+    }
+    val emphasized = attention || unread || failed
     val emphasis = DrawerRowEmphasis.of(selected = row.selected, muted = row.muted, hasIndicator = emphasized)
     val weight = emphasis.weight(DrawerTunables.unreadWeight, DrawerTunables.readWeight)
     // While the drawer selects, the chosen rows' tint stands in for the open session's mark.
@@ -194,7 +211,7 @@ fun DrawerListSessionCell(
     val titleColor = when {
         onTint -> Color.White
         row.muted -> colors.secondaryText
-        working -> colors.working
+        stateTitleColor != null -> stateTitleColor
         emphasis == DrawerRowEmphasis.Active && DrawerTunables.unreadTone != DrawerTone.Primary -> DrawerTunables.unreadTone.color
         else -> colors.text.copy(alpha = colors.text.alpha * emphasis.opacity(row.increasedContrast, DrawerTunables.readOpacity))
     }
@@ -306,7 +323,7 @@ fun DrawerListSessionCell(
                 }
                 .onGloballyPositioned { rowCoordinates[0] = it }
                 .drawBehind {
-                    if (workingTint > 0f) drawRoundRect(colors.working.copy(alpha = colors.working.alpha * workingTint), cornerRadius = CornerRadius(cornerRadius.toPx()))
+                    if (stateColor != null && stateTint > 0f) drawRoundRect(stateColor.copy(alpha = stateColor.alpha * stateTint), cornerRadius = CornerRadius(cornerRadius.toPx()))
                     val tintAlpha = checkedTintAlpha()
                     if (tintAlpha > 0f) drawRoundRect(checkedTint.copy(alpha = checkedTint.alpha * tintAlpha), cornerRadius = CornerRadius(cornerRadius.toPx()))
                     when {

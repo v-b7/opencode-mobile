@@ -295,8 +295,15 @@ data class OpenCodeSession(
     val isArchived: Boolean get() = archivedMilliseconds != null
 }
 
-/** The context window the session's latest reply filled, as the TUI measures it. */
-data class OpenCodeContextUsage(val tokens: Int, val model: OpenCodeModelRef)
+/**
+ * The context window the session's latest reply filled, as the TUI measures it, and (Fork) the
+ * output speed of the latest finished assistant reply, when its generated tokens and timing are known.
+ */
+data class OpenCodeContextUsage(
+    val tokens: Int,
+    val model: OpenCodeModelRef,
+    val tokensPerSecond: Double? = null,
+)
 
 /** One read of the session's tail for context usage. */
 sealed interface OpenCodeContextReading {

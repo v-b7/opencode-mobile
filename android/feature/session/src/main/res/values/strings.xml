@@ -244,6 +244,7 @@
     <string name="session_stop_description">Stop</string>
     <string name="session_start_voice_call_description">Start voice call</string>
     <string name="session_model_level_default">Default</string>
+    <string name="session_model_status_speed">%1$s tok/s</string>
 
     <!-- Server connection pill -->
     <string name="session_server_reconnecting">Reconnecting to %1$s…</string>

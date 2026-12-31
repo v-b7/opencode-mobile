@@ -1,7 +1,9 @@
 package ai.opencode.server
 
 import ai.opencode.core.testing.TestIsolationRule
+import ai.opencode.server.live.TranscriptContextCapture
 import ai.opencode.server.live.decodeContextUsage
+import ai.opencode.server.live.decodeTranscriptPage
 import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeContextUsage
 import ai.opencode.server.model.OpenCodeModelRef
@@ -57,6 +59,45 @@ class SessionSheetWireTests {
             fail("Expected an OpenCodeClientError")
         } catch (_: OpenCodeClientError) {
         }
+    }
+
+    @Test fun contextDecodingCarriesTheLatestFinishedReplySpeed() {
+        fun reading(messages: String): OpenCodeContextReading =
+            decodeContextUsage("""{"data":[$messages]}""".toByteArray())
+        val tokens = """"tokens":{"input":1000,"output":100,"reasoning":20,"cache":{"read":0,"write":0}}"""
+        val model = """"model":{"id":"fixture-model","providerID":"fixture"}"""
+        // Fork: generated tokens (output + reasoning) over the reply's elapsed time: 120 / 3 s = 40 tok/s.
+        val finished = """{"type":"assistant",$model,$tokens,"time":{"created":1000,"completed":4000}}"""
+        val measured = OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 1_120, model = this.model, tokensPerSecond = 40.0))
+        assertEquals(measured, reading(finished))
+        // A newer reply still streaming falls back to the last finished one's speed.
+        val streaming = """{"type":"assistant",$model,$tokens,"time":{"created":5000}}"""
+        assertEquals(measured, reading("""$streaming,$finished"""))
+        // No completion time, or no positive elapsed time, means no speed.
+        assertEquals(
+            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 1_120, model = this.model)),
+            reading("""{"type":"assistant",$model,$tokens}"""),
+        )
+        assertEquals(
+            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 1_120, model = this.model)),
+            reading("""{"type":"assistant",$model,$tokens,"time":{"created":4000,"completed":4000}}"""),
+        )
+        // A completed compaction resets the window and its speed.
+        assertEquals(OpenCodeContextReading.Empty, reading("""{"type":"compaction","status":"completed"},$finished"""))
+    }
+
+    @Test fun transcriptCaptureCarriesTheLatestFinishedReplySpeed() {
+        val capture = TranscriptContextCapture()
+        val payload = """
+            {"data":[{"id":"m1","type":"assistant","model":{"id":"fixture-model","providerID":"fixture"},
+              "tokens":{"input":1000,"output":100,"reasoning":20,"cache":{"read":0,"write":0}},
+              "time":{"created":1000,"completed":4000}}],"cursor":null}
+        """.trimIndent()
+        decodeTranscriptPage(payload.toByteArray(), capture)
+        assertEquals(
+            OpenCodeContextReading.Measured(OpenCodeContextUsage(tokens = 1_120, model = model, tokensPerSecond = 40.0)),
+            capture.take()?.reading,
+        )
     }
 
     @Test fun sheetRoutesMatchTheV2Contract() = runTest {

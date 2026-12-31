@@ -91,6 +91,11 @@ class OpenCodeColors(
     /** Needs attention without having failed: a rejected sign-in, a weak connection, a paste that didn't work. */
     val warning: Color,
     /**
+     * Waiting rows' title amber on their tinted surface: light `#994D00`, dark the system orange.
+     * Fixed in every theme, like [warning]; the dot keeps the brighter [warning] orange.
+     */
+    val warningText: Color,
+    /**
      * Working sessions: the drawer's in-progress rows (title, ring and row tint). A fixed green in
      * every theme, like [warning], deep enough in light to stay readable on its own tinted row.
      */
@@ -174,6 +179,7 @@ class OpenCodeColors(
                 destructive = SystemColors.red(isDark).color,
                 danger = (if (system) SystemColors.red(isDark) else v.diffRemovedText).color,
                 warning = SystemColors.orange(isDark).color,
+                warningText = WarningAmber.of(isDark).color,
                 working = WorkingGreen.of(isDark).color,
                 bodyTextResolver = bodyResolver,
             )
@@ -192,6 +198,15 @@ internal object DesktopAccent {
     /** `--v2-border-border-base`: black at 10% (light), white at 10% (dark). */
     val borderBaseLight = Color(0x1A000000)
     val borderBaseDark = Color(0x1AFFFFFF)
+}
+
+/**
+ * Waiting rows' title amber, fixed in both appearances and every theme: light `#994D00` holds
+ * 4.5:1 on its own 10% tint where the dot's orange does not; dark is the system orange.
+ */
+internal object WarningAmber {
+    fun of(isDark: Boolean): ThemeRGBA =
+        if (isDark) SystemColors.orange(true) else ThemeRGBA(0.6, 0.302, 0.0)
 }
 
 /**

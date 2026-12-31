@@ -16,6 +16,7 @@ import ai.opencode.feature.composer.modelpicker.ModelLevelScale
 import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelRef
+import ai.opencode.server.model.ModelVariant
 import ai.opencode.server.model.model
 import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.model.OpenCodeTranscriptItem
@@ -534,6 +535,17 @@ val State.currentModelLabel: String get() = modelPicker.currentModelLabel
 
 /** Compact name for the composer chip (`"Opus 5.5"` for `"Claude Opus 5.5"`). */
 val State.currentModelShortName: String get() = modelPicker.currentModelShortName
+
+/**
+ * Fork: "Opus 5.5 · High · 42 tok/s": the current model's compact name, its reasoning variant
+ * (omitted at the default level) and the last finished assistant reply's output speed.
+ */
+val State.modelStatusLabel: String?
+    get() {
+        val model = currentModel ?: return null
+        val variant = model.variant?.takeIf { it != "default" }?.let(ModelVariant::label)
+        return ComposerStatusText.line(currentModelShortName, variant, contextUsage?.tokensPerSecond)
+    }
 
 /** The current model's levels, when it has any to choose between. */
 val State.currentLevelScale: ModelLevelScale? get() = modelPicker.currentLevelScale

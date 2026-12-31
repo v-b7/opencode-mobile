@@ -142,6 +142,8 @@ object ComposerTunables {
     const val expandedTopInset = 16f
     const val expandedRowGap = 12f
     const val pillGap = 10f
+    /** Fork: the model status caption's gap above the composer card. */
+    const val modelStatusGap = 4f
     /** New Plus Menu: the attachment tiles sit this far from the surface's top and leading edges. */
     const val attachmentInset = 19f
 

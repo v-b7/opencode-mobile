@@ -211,10 +211,10 @@ object DrawerTunables {
     }
 
     // Spacing. The leading edge is derived (`rowEdge + textInset`).
-    /** Row height: Android's 48 dp minimum touch target; rows touch, so the row is the target. */
+    /** Row height: Android's 48 dp minimum touch target; [rowGap] keeps each row its own target. */
     val rowHeight: Dp = 48.dp
-    /** Gap between rows. */
-    val rowGap: Dp = 0.dp
+    /** Gap between rows: a little air between neighbouring tints and selection fills. */
+    val rowGap: Dp = 4.dp
     /** Highlight from the sides. */
     val rowEdge: Dp = 10.dp
     /** Text inside the highlight. */
@@ -284,9 +284,9 @@ object DrawerTunables {
     val selection: DrawerSelectionStyle = DrawerSelectionStyle.Fill
     /** Selected fill. */
     const val selectionOpacity: Float = 0.14f
-    /** Working row tint (the Working green over the drawer canvas), light and dark appearance. */
-    const val workingTintLight: Float = 0.10f
-    const val workingTintDark: Float = 0.16f
+    /** Waiting, failed, unread and working row tint (the state's colour over the drawer canvas), light and dark appearance. */
+    const val stateTintLight: Float = 0.10f
+    const val stateTintDark: Float = 0.16f
     /** Search button size. */
     val searchSize: Dp = 44.dp
     /** Project icon size. */

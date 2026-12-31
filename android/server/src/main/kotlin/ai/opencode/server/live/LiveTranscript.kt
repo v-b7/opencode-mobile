@@ -532,25 +532,35 @@ internal suspend fun requestContextUsage(server: OpenCodeServer, sessionID: Stri
  * window that ends the history means nothing fills the context.
  */
 internal fun decodeContextUsage(data: ByteArray): OpenCodeContextReading {
-    class Message(val type: String, val status: String?, val model: OpenCodeModelRef?, val tokens: TokensPayload?)
+    class Message(val type: String, val status: String?, val model: OpenCodeModelRef?, val tokens: TokensPayload?, val time: MessageTimePayload?)
     val (messages, next) = decoded(data, "transcript") { element ->
         val o = element.obj()
         val list = o.req("data") { d ->
             d.list { m ->
                 val c = m.obj()
                 when (val type = c.req("type") { it.str() }) {
-                    "compaction" -> Message(type, c.opt("status") { it.str() }, null, null)
+                    "compaction" -> Message(type, c.opt("status") { it.str() }, null, null, null)
                     "assistant" -> Message(
                         type, null,
                         c.opt("model") { WireJson.decodeFromJsonElement(OpenCodeModelRef.serializer(), it) },
                         c.opt("tokens") { WireJson.decodeFromJsonElement(TokensPayload.serializer(), it) },
+                        c.opt("time") { WireJson.decodeFromJsonElement(MessageTimePayload.serializer(), it) },
                     )
-                    else -> Message(type, null, null, null)
+                    else -> Message(type, null, null, null, null)
                 }
             }
         }
         val cursor = o.opt("cursor") { WireJson.decodeFromJsonElement(CursorPayload.serializer(), it) }
         list to cursor?.next
+    }
+    // Newest finished reply's speed, stopping at a completed compaction (the window reset).
+    fun latestSpeed(): Double? {
+        for (message in messages) {
+            if (message.type == "compaction" && message.status == "completed") return null
+            if (message.type != "assistant") continue
+            replySpeed(message.tokens, message.time)?.let { return it }
+        }
+        return null
     }
     for (message in messages) {
         if (message.type == "compaction" && message.status == "completed") return OpenCodeContextReading.Empty
@@ -559,20 +569,39 @@ internal fun decodeContextUsage(data: ByteArray): OpenCodeContextReading {
         val model = message.model ?: continue
         val total = tokens.total
         if (total <= 0) return OpenCodeContextReading.Empty
-        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model))
+        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model, latestSpeed()))
     }
     return if (next == null) OpenCodeContextReading.Empty else OpenCodeContextReading.Inconclusive
 }
 
+/** Generated tokens per second for a finished assistant reply (`output + reasoning` over `time.created`..`time.completed`). */
+private fun replySpeed(tokens: TokensPayload?, time: MessageTimePayload?): Double? {
+    val generated = (tokens?.output ?: 0.0) + (tokens?.reasoning ?: 0.0)
+    val created = time?.created ?: return null
+    val completed = time.completed ?: return null
+    val elapsedMs = completed - created
+    if (generated <= 0.0 || elapsedMs <= 0.0) return null
+    return generated / (elapsedMs / 1000.0)
+}
+
 private fun contextUsage(payload: MessagesPayload): OpenCodeContextReading {
-    for (message in payload.data.take(CONTEXT_USAGE_MESSAGE_LIMIT)) {
+    val window = payload.data.take(CONTEXT_USAGE_MESSAGE_LIMIT)
+    fun latestSpeed(): Double? {
+        for (message in window) {
+            if (message.type == "compaction" && message.status == "completed") return null
+            if (message.type != "assistant") continue
+            replySpeed(message.tokens, message.time)?.let { return it }
+        }
+        return null
+    }
+    for (message in window) {
         if (message.type == "compaction" && message.status == "completed") return OpenCodeContextReading.Empty
         if (message.type != "assistant") continue
         val tokens = message.tokens ?: continue
         val model = message.model?.ref ?: continue
         val total = tokens.total
         if (total <= 0) return OpenCodeContextReading.Empty
-        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model))
+        return OpenCodeContextReading.Measured(OpenCodeContextUsage(total, model, latestSpeed()))
     }
     val reachedHistoryStart = payload.data.size <= CONTEXT_USAGE_MESSAGE_LIMIT && payload.cursor?.next == null
     return if (reachedHistoryStart) OpenCodeContextReading.Empty else OpenCodeContextReading.Inconclusive
