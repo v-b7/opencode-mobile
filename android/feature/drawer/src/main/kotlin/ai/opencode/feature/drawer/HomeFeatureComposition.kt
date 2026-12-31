@@ -86,7 +86,7 @@ internal fun HomeFeature.builtBody(): Reducer<State, Action> {
 private fun HomeFeature.fullBody(): Reducer<State, Action> =
     ifLet<State, Action, SettingsFeature.State, SettingsFeature.Action>(
         id = SettingsSlot,
-        parent = homeReducers(),
+        parent = wakingHiddenSessions(homeReducers()),
         state = { it.settings },
         setState = { s: State, c: SettingsFeature.State? -> s.copy(settings = c) },
         action = { (it as? Action.SettingsScreen)?.action },
@@ -97,6 +97,9 @@ private fun HomeFeature.fullBody(): Reducer<State, Action> =
             if (old == null || new != null) Reduced(state) else Reduced(settingsClosed(old, state))
         }
         .onChange({ it.search }) { _, _, state -> sessionSearchChanged(state) }
+        .onChange({ it.archivedSearchWanted }) { _, query, state ->
+            Reduced(state, Effect.send(Action.InboxSidebar(InboxSidebarFeature.Action.ArchivedSearchChanged(query))))
+        }
         // Only the screen on top shows its transcript: a subagent pushed over it, its browser or
         // Settings covers it (what arrives is new there).
         .onChange({ it.transcriptCoverIsStale }) { _, _, state ->
@@ -374,6 +377,8 @@ private fun connectionAction(action: Action): HomeConnectionFeature.Action? = wh
     Action.LastKnownActivityExpired -> HomeConnectionFeature.Action.LastKnownActivityExpired
     Action.NetworkRerouted -> HomeConnectionFeature.Action.NetworkRerouted
     Action.RetryConnectionTapped -> HomeConnectionFeature.Action.RetryConnectionTapped
+    Action.RetryConnectionAllowed -> HomeConnectionFeature.Action.RetryConnectionAllowed
+    Action.RetryConnectionBlocked -> HomeConnectionFeature.Action.RetryConnectionBlocked
     Action.SceneBecameActive -> HomeConnectionFeature.Action.SceneBecameActive
     Action.ReconnectingGraceElapsed -> HomeConnectionFeature.Action.ReconnectingGraceElapsed
     is Action.OfflineGraceElapsed -> HomeConnectionFeature.Action.OfflineGraceElapsed(action.pathDown)
@@ -393,6 +398,8 @@ private fun homeAction(action: HomeConnectionFeature.Action): Action = when (act
     HomeConnectionFeature.Action.LastKnownActivityExpired -> Action.LastKnownActivityExpired
     HomeConnectionFeature.Action.NetworkRerouted -> Action.NetworkRerouted
     HomeConnectionFeature.Action.RetryConnectionTapped -> Action.RetryConnectionTapped
+    HomeConnectionFeature.Action.RetryConnectionAllowed -> Action.RetryConnectionAllowed
+    HomeConnectionFeature.Action.RetryConnectionBlocked -> Action.RetryConnectionBlocked
     HomeConnectionFeature.Action.SceneBecameActive -> Action.SceneBecameActive
     HomeConnectionFeature.Action.ReconnectingGraceElapsed -> Action.ReconnectingGraceElapsed
     is HomeConnectionFeature.Action.OfflineGraceElapsed -> Action.OfflineGraceElapsed(action.pathDown)
