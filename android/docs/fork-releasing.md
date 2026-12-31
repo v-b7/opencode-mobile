@@ -4,6 +4,25 @@ The fork publishes signed APKs on GitHub instead of Google Play, and the app upd
 those releases (Settings → Updates). No GitHub Actions are involved: the release is built and
 uploaded from a developer's machine.
 
+## Branches
+
+`dev` mirrors upstream `dev` and is never committed to. Fork work and fork releases happen on
+`vfb`; `scripts/publish-release.py` pushes whichever branch it runs on, so run it from `vfb`.
+
+Sync locally before starting fork work or a release:
+
+```powershell
+git fetch upstream                         # not --tags: it clashes with the local android/dev-latest tag
+git switch dev
+git merge --ff-only upstream/dev
+git push origin dev
+git switch vfb
+git merge dev
+```
+
+Resolve conflicts on `vfb` only. `git fetch upstream` also fetches the official `android/vX.Y.Z`
+tags reachable from upstream `dev`.
+
 ## Versioning
 
 `android/VERSION` is `X.Y.Z.N`: `X.Y.Z` is the newest official `android/vX.Y.Z` tag reachable from
@@ -36,11 +55,11 @@ The script must run on a clean worktree. It:
 2. runs `:app:assembleRelease` (signed with the shared key; release is debuggable and unminified
    for sideload distribution);
 3. checks the signer certificate with `apksigner`;
-4. tags `vX.Y.Z.N` and pushes the current branch and the tag to `origin`;
+4. tags `vX.Y.Z.N` and pushes the current branch (run from `vfb`) and the tag to `origin`;
 5. creates a GitHub Release with `opencode-android-X.Y.Z.N.apk` and `SHA256SUMS.txt`.
 
-To move to a newer official version, fetch upstream tags (`git fetch upstream --tags`) and merge
-upstream `dev`; the next release picks up the new `android/vX.Y.Z` tag and starts its counter at `.1`.
+To move to a newer official version, sync `dev` from upstream and merge `dev` into `vfb` (see
+Branches); the next release picks up the new `android/vX.Y.Z` tag and starts its counter at `.1`.
 
 ## How the app updates
 
