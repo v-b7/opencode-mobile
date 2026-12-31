@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("opencode.android.application")
 }
@@ -11,30 +13,63 @@ val appLanguages = listOf(
     "zh-rCN", "zh-rTW",
 )
 
+// Fork version: android/VERSION is "X.Y.Z.N" — X.Y.Z is the official android/vX.Y.Z tag the
+// branch sits on, N this fork's release count for it (scripts/publish-release.py bumps it).
+// OC_VERSION_* environment variables still win when set.
+val forkVersion = providers.fileContents(rootProject.layout.projectDirectory.file("VERSION")).asText.orNull?.trim().orEmpty()
+
+fun forkVersionCode(version: String): Int {
+    val parts = version.substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+    val major = parts.getOrElse(0) { 0 }
+    val minor = parts.getOrElse(1) { 0 }
+    val patch = parts.getOrElse(2) { 0 }
+    val fork = parts.getOrElse(3) { 0 }
+    require(minor in 0..99 && patch in 0..99 && fork in 0..99) { "VERSION $version: minor, patch and fork must be 0..99" }
+    return major * 1_000_000 + minor * 10_000 + patch * 100 + fork
+}
+
+val opencodeConfigDir = File(System.getProperty("user.home"), ".config/opencode")
+val releaseKeystoreProperties = Properties().apply {
+    val f = File(opencodeConfigDir, "android-release-keystore.properties")
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+val hasReleaseSigning = listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+    .all { !releaseKeystoreProperties.getProperty(it).isNullOrBlank() }
+
 android {
     namespace = "ai.opencode.app"
     defaultConfig {
-        applicationId = "ai.opencode.mobilecode"
-        // CI stamps builds so testers can tell them apart: the version code (each build installs
-        // over the last), the release's version (OC_VERSION_NAME) for releases, else the short
-        // commit SHA in the name.
-        versionCode = providers.environmentVariable("OC_VERSION_CODE").orNull?.toIntOrNull() ?: 1
+        applicationId = "com.vfb.opencode"
+        // CI's OC_VERSION_* stamps win; otherwise VERSION sets the name and code.
+        versionCode = providers.environmentVariable("OC_VERSION_CODE").orNull?.toIntOrNull()
+            ?: forkVersionCode(forkVersion.ifEmpty { "0.1.0.0" })
         versionName = providers.environmentVariable("OC_VERSION_NAME").orNull
-            ?: ("0.1.0" + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
+            ?: ((forkVersion.ifEmpty { "0.1.0" }) + (providers.environmentVariable("OC_VERSION_SUFFIX").orNull?.let { "-$it" } ?: ""))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
-    // The release bundle is built unsigned; android-release.yml signs it with the Play upload key.
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                val storeFileValue = releaseKeystoreProperties.getProperty("storeFile")
+                val storeFileCandidate = File(storeFileValue)
+                storeFile = if (storeFileCandidate.isAbsolute) storeFileCandidate else File(opencodeConfigDir, storeFileValue)
+                storePassword = releaseKeystoreProperties.getProperty("storePassword")
+                keyAlias = releaseKeystoreProperties.getProperty("keyAlias")
+                keyPassword = releaseKeystoreProperties.getProperty("keyPassword")
+            }
+        }
+    }
+    // Sideload releases stay debuggable and unminified and are signed with the shared release key.
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
         }
         release {
-            // R8 is what makes Compose fast in release: it strips the debug-only paths, inlines
-            // and devirtualises the runtime. Libraries ship their own keep rules;
-            // proguard-rules.pro holds workarounds.
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            if (hasReleaseSigning) signingConfig = signingConfigs.getByName("release")
+            isDebuggable = true
+            isMinifyEnabled = false
+            isShrinkResources = false
         }
         create("benchmark") {
             initWith(getByName("release"))
@@ -43,6 +78,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             isProfileable = true
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
     buildFeatures {
