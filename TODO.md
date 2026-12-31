@@ -11,3 +11,12 @@
 - [ ] **Internal build classification** — sideloaded builds (installer ≠ `com.android.vending`) count as internal: diagnostics journal records runs, Developer Mode unlocks problem-report / voice-log uploads. Same as the official GitHub APK; differs from the Play build.
 - [ ] **Developer Mode uploads** — still go to Anomaly's log server (`https://opencode-voice-logs.anomalyco.workers.dev`); change `DeveloperModeUploads.BASE` or disable for a fork.
 - [ ] **Nothing lost** — no Play Billing, no Play Integrity, no Crashlytics, Firebase Analytics disabled. Voice, sessions/pairing, media, widgets, quick-settings tiles, AppSearch/shortcuts, What's New, translations, settings all work identically.
+
+## Fork GitHub releases + in-app updates (agreed plan)
+
+- [ ] Decide release applicationId (keep `ai.opencode.mobilecode` vs a fork-owned id so it installs beside the official app)
+- [ ] Local signed release build: release signing from `~/.config/opencode/android-release-keystore.properties`, sideload release settings (debuggable, no R8), `UPDATE_REPO` BuildConfig field, `VERSION` file + semver-derived versionCode
+- [ ] Local publish script (no GitHub Actions): build release, verify signer cert, `SHA256SUMS.txt`, tag + GitHub Release (APK + checksums) via GitHub API
+- [ ] In-app updater (Kinostash's full set): GitHub latest-release check with web fallback, SHA-256 + signer verification, resumable download, `PackageInstaller` install; auto-check daily/weekly, notification, Wi-Fi auto-download
+- [ ] Settings row → Updates page (version, last checked, Check now, status/actions, release notes link, update toggles)
+- [ ] Release updated checklist rows above (updater, signing)
