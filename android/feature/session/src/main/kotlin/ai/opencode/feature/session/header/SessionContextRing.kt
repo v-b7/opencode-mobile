@@ -4,20 +4,28 @@ import ai.opencode.feature.session.R
 import ai.opencode.core.strings.localized
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.rememberReduceMotion
+import ai.opencode.core.ui.OpenCodeTextStyles
 import ai.opencode.core.ui.OpenCodeTheme
 import ai.opencode.core.ui.appFormattingLocale
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import android.icu.text.CompactDecimalFormat
@@ -71,9 +79,9 @@ fun SessionContextRing(
 
 
 /**
- * The context gauge around the header's More button. On the bar a bare arc around a plain ⋮ read as
- * part of the header, so here it is M3's determinate circular progress indicator: the same fill and
- * tint as [SessionContextRing], over a full `outlineVariant` track, so it always reads as a ring.
+ * The context gauge of the header's menu control: M3's determinate circular progress indicator,
+ * the same fill and tint as [SessionContextRing], over a full `outlineVariant` track, so it always
+ * reads as a ring.
  */
 @Composable
 fun SessionContextGauge(fraction: Double, modifier: Modifier = Modifier) {
@@ -94,6 +102,38 @@ fun SessionContextGauge(fraction: Double, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * The header's context readout: the gauge beside the percent used over the tokens used ("42%",
+ * "300K"). Decorative: the control hosting it carries the TalkBack text.
+ */
+@Composable
+fun SessionContextReadout(fraction: Double, tokens: Int, modifier: Modifier = Modifier) {
+    val colors = OpenCodeTheme.colors
+    Row(
+        modifier.clearAndSetSemantics {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        SessionContextGauge(fraction, Modifier.size(30.dp))
+        Column(horizontalAlignment = Alignment.Start) {
+            Text(
+                "${SessionContextRing.percent(fraction)}%",
+                style = OpenCodeTextStyles.footnote.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.text,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Text(
+                SessionContextText.compactTokens(tokens),
+                style = OpenCodeTextStyles.caption2.copy(fontWeight = FontWeight.Medium),
+                color = colors.secondaryText,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
+}
+
 object SessionContextRing {
     fun percent(fraction: Double): Int = (fraction * 100).roundToInt()
 
@@ -107,11 +147,14 @@ object SessionContextRing {
 
 /** "64% of 400K", or the token count when the window is unknown. */
 object SessionContextText {
+    /** Tokens in compact form for the header: "300K". */
+    fun compactTokens(tokens: Int, locale: Locale = appFormattingLocale()): String =
+        CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT).format(tokens.toLong())
+
     fun summary(tokens: Int, limit: Int?, locale: Locale = appFormattingLocale()): String {
         if (limit == null || limit <= 0) return localized(R.string.session_sheet_context_tokens, NumberFormat.getIntegerInstance(locale).format(tokens))
         val percent = SessionContextRing.percent(tokens.toDouble() / limit.toDouble())
-        val compact = CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT).format(limit.toLong())
-        return localized(R.string.session_context_summary, percent, compact)
+        return localized(R.string.session_context_summary, percent, compactTokens(limit, locale))
     }
 
     fun accessibilityValue(tokens: Int, limit: Int?, locale: Locale = appFormattingLocale()): String {

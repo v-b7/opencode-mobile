@@ -5,6 +5,7 @@ import ai.opencode.core.R as CoreR
 
 import ai.opencode.core.motion.Motion
 import ai.opencode.core.motion.MotionPhase
+import ai.opencode.core.motion.motionPress
 import ai.opencode.core.motion.rememberReduceMotion
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
@@ -27,7 +28,7 @@ import ai.opencode.feature.session.SessionFeature.Action
 import ai.opencode.feature.session.SessionFeature.State
 import ai.opencode.feature.session.header.BreathingTitleHold
 import ai.opencode.feature.session.header.HeaderBlurTunables
-import ai.opencode.feature.session.header.SessionContextGauge
+import ai.opencode.feature.session.header.SessionContextReadout
 import ai.opencode.feature.session.header.SessionContextText
 import ai.opencode.server.model.OpenCodeExportFormat
 import ai.opencode.server.model.isUntitled
@@ -39,6 +40,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,7 +50,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -397,11 +399,12 @@ private fun HeaderTitle(
     }
 }
 
-/** Session actions; the rim doubles as the context gauge. */
+/** Session actions; with the context window known the button shows its percent and tokens used instead of the dots. */
 @Composable
 private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeaderModel, listContext: SessionListContext) {
     var expanded by remember { mutableStateOf(false) }
     val value = model.contextTokens?.let { SessionContextText.accessibilityValue(it, model.contextLimit) } ?: ""
+    val label = stringResource(R.string.session_menu_more_description)
     var anchorBottom by remember { mutableIntStateOf(0) }
     val view = LocalView.current
     // TalkBack goes back to More once Session Info, opened from the menu, closes (as VoiceOver
@@ -424,22 +427,28 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
         view.focusMenuButtonForAccessibility(more)
     }
     Box(Modifier.onGloballyPositioned { anchorBottom = it.boundsInWindow().bottom.toInt() }) {
-        OpenCodeIconButton(
-            symbol = SFSymbol.Ellipsis,
-            contentDescription = stringResource(R.string.session_menu_more_description),
-            onClick = { expanded = true },
-            size = headerButtonSize,
-            style = OpenCodeIconButtonStyle.Standard,
-            modifier = Modifier
-                .testTag("session-menu")
-                .accessibilityFocusTarget(more)
-                .semantics { if (value.isNotEmpty()) stateDescription = value },
-        )
         val fraction = model.contextFraction
-        AnimatedVisibility(visible = fraction != null, modifier = Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
-            SessionContextGauge(
-                fraction = fraction ?: 0.0,
-                modifier = Modifier.fillMaxSize().padding(6.dp),
+        val tokens = model.contextTokens
+        if (fraction != null && tokens != null) {
+            SessionMenuContextButton(
+                fraction = fraction,
+                tokens = tokens,
+                label = label,
+                value = value,
+                onClick = { expanded = true },
+                modifier = Modifier.accessibilityFocusTarget(more),
+            )
+        } else {
+            OpenCodeIconButton(
+                symbol = SFSymbol.Ellipsis,
+                contentDescription = label,
+                onClick = { expanded = true },
+                size = headerButtonSize,
+                style = OpenCodeIconButtonStyle.Standard,
+                modifier = Modifier
+                    .testTag("session-menu")
+                    .accessibilityFocusTarget(more)
+                    .semantics { if (value.isNotEmpty()) stateDescription = value },
             )
         }
         SessionMenu(
@@ -460,6 +469,34 @@ private fun SessionMenuButton(store: StoreOf<State, Action>, model: SessionHeade
                 store.send(it)
             },
         )
+    }
+}
+
+/** The menu control when the context window is known: a bare gauge beside the percent and tokens used. */
+@Composable
+private fun SessionMenuContextButton(
+    fraction: Double,
+    tokens: Int,
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val interactions = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .testTag("session-menu")
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(interactionSource = interactions, indication = ripple(), role = Role.Button, onClick = onClick)
+            .motionPress(interactions)
+            .openCodeTapTarget()
+            .clearAndSetSemantics {
+                contentDescription = label
+                if (value.isNotEmpty()) stateDescription = value
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        SessionContextReadout(fraction = fraction, tokens = tokens)
     }
 }
 
