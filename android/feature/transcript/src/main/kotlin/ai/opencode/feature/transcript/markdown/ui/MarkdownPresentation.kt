@@ -12,6 +12,8 @@ import ai.opencode.feature.transcript.R
 import ai.opencode.feature.transcript.SessionLinkTarget
 import ai.opencode.feature.transcript.markdown.InlineRun
 import ai.opencode.feature.transcript.markdown.MathSyntax
+import ai.opencode.feature.transcript.markdown.MathText
+import ai.opencode.feature.transcript.markdown.MathTextRun
 import ai.opencode.feature.transcript.markdown.label
 import ai.opencode.feature.transcript.markdown.resolvedTitle
 import ai.opencode.feature.transcript.markdown.InlineText
@@ -317,25 +319,34 @@ object MarkdownPresentation {
                                 continue
                             }
                             endCodeIsolate(runOffset)
-                            val sizePx = InlineMath.fontSizePx(options.textSize, density)
                             val tint = if (run.secondary) colors.secondaryText else options.foreground
-                            val rendered = MathRenderer.render(
-                                run.text,
-                                sizePx,
-                                delimiter == MathSyntax.Delimiter.DoubleDollar,
-                                tint.toArgb(),
-                            )
-                            if (rendered == null) {
-                                // Source jlatexmath can't typeset reads as code, as written.
+                            val styled = MathText.parse(run.text)
+                            if (styled != null) {
+                                hasMath = true
                                 val start = length
-                                appendRun(run.copy(text = delimiter.open + run.text + delimiter.close), linked = false)
+                                for (piece in styled) withStyle(mathTextStyle(piece, options, style)) { append(piece.text) }
+                                atomics += AtomicRun(start, length, delimiter.open + run.text + delimiter.close)
                                 edits += TextEdit(runOffset, run.text.length, length - start)
                             } else {
-                                hasMath = true
-                                val id = "math:$groupIndex:$runIndex"
-                                atomics += AtomicRun(length, length + run.text.length, delimiter.open + run.text + delimiter.close)
-                                appendInlineContent(id, run.text)
-                                inlineContent[id] = mathContent(rendered, tint, density)
+                                val sizePx = InlineMath.fontSizePx(options.textSize, density)
+                                val rendered = MathRenderer.render(
+                                    run.text,
+                                    sizePx,
+                                    delimiter == MathSyntax.Delimiter.DoubleDollar,
+                                    tint.toArgb(),
+                                )
+                                if (rendered == null) {
+                                    // Source jlatexmath can't typeset reads as code, as written.
+                                    val start = length
+                                    appendRun(run.copy(text = delimiter.open + run.text + delimiter.close), linked = false)
+                                    edits += TextEdit(runOffset, run.text.length, length - start)
+                                } else {
+                                    hasMath = true
+                                    val id = "math:$groupIndex:$runIndex"
+                                    atomics += AtomicRun(length, length + run.text.length, delimiter.open + run.text + delimiter.close)
+                                    appendInlineContent(id, run.text)
+                                    inlineContent[id] = mathContent(rendered, tint, density)
+                                }
                             }
                             runOffset += run.text.length
                         }
@@ -645,6 +656,18 @@ object MarkdownPresentation {
                 drawImage(rendered.image, colorFilter = if (rendered.preservesColors) null else ColorFilter.tint(tint))
             }
         }
+    }
+
+    private fun mathTextStyle(run: MathTextRun, options: PresentationOptions, style: MarkdownStyle): SpanStyle {
+        val colors = style.colors
+        return SpanStyle(
+            color = run.color?.let { Color(it) } ?: if (run.code) colors.strongText else Color.Unspecified,
+            fontWeight = if (run.bold) FontWeight.Bold else null,
+            fontStyle = if (run.italic) FontStyle.Italic else null,
+            fontFamily = if (run.code) OpenCodeFonts.monospace else null,
+            fontSize = if (run.code && options.headingLevel == null) OpenCodeTextStyles.subheadline.fontSize else TextUnit.Unspecified,
+            background = if (run.code) colors.inlineCodeFill else Color.Unspecified,
+        )
     }
 
     private fun listFormatted(items: List<String>): String = when (items.size) {

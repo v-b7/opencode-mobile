@@ -5,6 +5,7 @@ import ai.opencode.feature.transcript.markdown.MathSyntax.Delimiter
 import ai.opencode.feature.transcript.markdown.OpenCodeMarkdownBlock.Kind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Rule
@@ -148,6 +149,44 @@ class MathAndMermaidTests {
             "\\text{\\textbf{Critical}}",
         )) {
             assertEquals(source, MathSource.normalize(source))
+        }
+    }
+
+    @Test fun coloredTextFormulasBecomeStyledRuns() {
+        val source = "\\color{#22c55e}{\\text{\\textbf{Good} — Fixed and committed on \\texttt{vfb} as \\texttt{88b05ed8}.}}"
+        val runs = MathText.parse(source) ?: return fail("Expected styled runs")
+        assertEquals("Good — Fixed and committed on vfb as 88b05ed8.", runs.joinToString("") { it.text })
+        assertTrue(runs.all { it.color == 0xFF22C55E.toInt() })
+        assertEquals("Good", runs.first().text)
+        assertTrue(runs.first().bold)
+        assertTrue(runs.first { it.text == "vfb" }.code)
+        assertTrue(runs.first { it.text == "88b05ed8" }.code)
+
+        val escapes = MathText.parse("\\color{red} \\text{50\\% \\& \\_x ~ y}") ?: return fail("Expected styled runs")
+        assertEquals("50% & _x \u00A0 y", escapes.joinToString("") { it.text })
+        assertEquals(0xFFFF0000.toInt(), escapes.first().color)
+
+        val nested = MathText.parse("\\textcolor{#ef4444}{\\text{red \\textcolor{#3b82f6}{blue} red}}")
+            ?: return fail("Expected styled runs")
+        assertEquals(
+            listOf("red " to 0xFFEF4444.toInt(), "blue" to 0xFF3B82F6.toInt(), " red" to 0xFFEF4444.toInt()),
+            nested.map { it.text to it.color },
+        )
+    }
+
+    @Test fun coloredMathStaysTypeset() {
+        for (source in listOf(
+            "x^2 + y^2",
+            "\\text{plain}",
+            "\\color{#ef4444}{\\frac{a}{b}}",
+            "\\color{#ef4444}{x^2}",
+            "\\color{#ef4444}{direct}",
+            "\\color{#ef4444}{\\text{a",
+            "\\color{nosuchcolor}{\\text{a}}",
+            "\\color{#ef4444}{\\text{\\unknown{a}}}",
+            "\\notacommand{foo}",
+        )) {
+            assertNull(source, MathText.parse(source))
         }
     }
 
