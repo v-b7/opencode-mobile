@@ -47,7 +47,9 @@ import ai.opencode.server.OpenCodeClientError
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.OpenCodeServerEvent
 import ai.opencode.server.model.OpenCodeAttention
+import ai.opencode.server.model.OpenCodeContextReading
 import ai.opencode.server.model.OpenCodeHomeSnapshot
+import ai.opencode.server.model.OpenCodeModel
 import ai.opencode.server.model.OpenCodeModelRef
 import ai.opencode.server.model.OpenCodeProject
 import ai.opencode.server.model.OpenCodeSession
@@ -121,6 +123,14 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         val dirtyCachedTranscriptIDs: List<String> = emptyList(),
         /** When each cached transcript was last read, so a session already fresh isn't read again. */
         val transcriptReadAt: Map<String, Instant> = emptyMap(),
+        /** Fork: context usage, speed and model read for each session's drawer row. */
+        val sessionContextStats: Map<String, SessionContextStats> = emptyMap(),
+        /** Fork: sessions whose context stat reads are in flight (`CancelID.SessionContextStats`). */
+        val sessionContextReads: Set<String> = emptySet(),
+        /** Fork: this server's models, for drawer context limits and display names. */
+        val sessionContextModels: List<OpenCodeModel> = emptyList(),
+        /** Fork: whether [sessionContextModels] has been read for this server. */
+        val sessionContextCatalogLoaded: Boolean = false,
         /**
          * The copy a session would have opened with before a background read replaced it, for
          * sessions not opened yet this run: opening compares with it whether the read or the tap
@@ -600,6 +610,7 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
                     isSidebarShown = shared(SharedKeys.sidebarShown).value,
                     showsWhatsNewButton = WhatsNewFeature.State().showsButton,
                     initializedInboxServerIDs = shared(SharedKeys.initializedInboxServerIDs).value,
+                    sessionContextStats = SessionContextStatsStore.load(server.persistenceID),
                 )
                 return base.restoringTranscriptCache().restoringInitialSession()
             }
@@ -757,6 +768,15 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data class AttentionRefreshed(val sessionIDs: Set<String>) : Action
         data class AttentionBreakdownRefreshed(val serverID: String, val attention: OpenCodeAttention) : Action
         data class RunningJobsRefreshed(val serverID: String, val generation: Int, val read: HomeRunningJobs.Read) : Action
+        /** Fork: one drawer row's context read landed; [updatedAt] is the session stamp it was started for. */
+        data class SessionContextStatsFetched(
+            val serverID: String,
+            val sessionID: String,
+            val updatedAt: Instant,
+            val reading: OpenCodeContextReading,
+        ) : Action
+        /** Fork: this server's model catalog landed for drawer context limits and display names. */
+        data class SessionContextCatalogLoaded(val serverID: String, val models: List<OpenCodeModel>) : Action
         data class SideQuestionFinished(val sessionID: String, val result: SessionFeature.Action.SideQuestionFinished) : Action
         /** The open session's own actions (`ifLet`); Home matches them after the screen has reduced them. */
         data class SessionDetail(val action: PresentationAction<SessionFeature.Action>) : Action
@@ -826,6 +846,7 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
         data object RunningJobs : CancelID
         data object Prefetch : CancelID
         data object SelectedTranscript : CancelID
+        data object SessionContextStats : CancelID
         data object DeletionError : CancelID
         data object VoiceCallCommands : CancelID
         data object DictationCommands : CancelID
@@ -897,6 +918,9 @@ class HomeFeature : Reducer<HomeFeature.State, HomeFeature.Action> {
 
         /** Lookups in flight at once; the rest wait in `linkedSessionQueue`. */
         const val linkedSessionFetchLimit = 6
+
+        /** Fork: drawer context reads in flight at once. */
+        const val sessionContextFetchConcurrency = 4
     }
 }
 

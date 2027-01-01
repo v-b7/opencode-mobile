@@ -88,6 +88,8 @@ private fun HomeFeature.coreRoute(state: State, action: Action): Reduced<State, 
 
     is Action.ServerEvent -> reduceServerEvent(state, action.event)
 
+    is Action.SessionContextStatsFetched, is Action.SessionContextCatalogLoaded -> reduceSessionContext(state, action)
+
     is Action.SessionPages -> reduceSessionPages(state, action.action)
 
     is Action.Sidebar -> reduceSidebar(state, action.action)

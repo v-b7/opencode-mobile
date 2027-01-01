@@ -14,6 +14,7 @@ import ai.opencode.core.motion.MotionPhase
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.shared
 import ai.opencode.core.ui.OpenCodeSurfaces
+import ai.opencode.feature.composer.modelpicker.ModelDisplayNames
 import ai.opencode.core.ui.OpenCodeRadius
 import ai.opencode.feature.drawer.list.DrawerListOptionsSheet
 import ai.opencode.feature.drawer.list.DrawerSessionListOptions
@@ -244,6 +245,7 @@ fun HomeDrawer(
     val showsProject by remember { shared(SharedKeys.sessionListShowsProject).flow }.collectAsState()
     val showsCount by remember { shared(SharedKeys.sessionListShowsCount).flow }.collectAsState()
     val collapsedSections by remember { shared(SharedKeys.sessionListCollapsedSections).flow }.collectAsState()
+    val modelDisplayNames by remember { shared(ModelDisplayNames.modelDisplayNamesByServer).flow }.collectAsState()
     var expandedProjects by remember { mutableStateOf(emptySet<String>()) }
     var showsListOptions by remember { mutableStateOf(false) }
     LaunchedEffect(isDrawerVisible) {
@@ -263,6 +265,7 @@ fun HomeDrawer(
         increasedContrast = highContrast,
         serverSwap = serverSwapTarget,
         checkedIDs = selection.ids,
+        modelDisplayNames = modelDisplayNames,
     )
     val actions = remember(store, viewState) {
         DrawerListActions(

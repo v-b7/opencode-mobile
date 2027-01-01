@@ -499,7 +499,7 @@ data class OpenCodeClient(
                     createSession = { _, _, _ -> unimplemented("createSession") },
                     deleteSession = { _, _ -> unimplemented("deleteSession") },
                     sessionFamily = { _, _ -> unimplemented("sessionFamily") },
-                    modelCatalog = { _, _ -> unimplemented("modelCatalog") },
+                    modelCatalog = { _, _ -> OpenCodeModelCatalog(models = emptyList(), defaultModel = null) },
                     listDirectory = { _, _ -> unimplemented("listDirectory") },
                     defaultDirectory = { null },
                     switchModel = { _, _, _ -> unimplemented("switchModel") },

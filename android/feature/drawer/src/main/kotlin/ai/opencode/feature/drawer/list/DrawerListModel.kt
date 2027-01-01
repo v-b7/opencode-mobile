@@ -2,10 +2,14 @@ package ai.opencode.feature.drawer.list
 
 import ai.opencode.core.sharing.SessionListGrouping
 import ai.opencode.core.strings.localized
+import ai.opencode.feature.composer.modelpicker.ModelDisplayNames
 import ai.opencode.feature.drawer.DrawerListFooter
+import ai.opencode.feature.drawer.DrawerRowStatus
 import ai.opencode.feature.drawer.HomeFeature
 import ai.opencode.feature.drawer.HomeFeature.State.Indicator
 import ai.opencode.feature.drawer.R
+import ai.opencode.feature.session.ComposerStatusText
+import ai.opencode.feature.session.header.SessionContextRing
 import ai.opencode.feature.drawer.ServerSwapTarget
 import ai.opencode.feature.drawer.ServerSwitchNote
 import ai.opencode.feature.drawer.drawerListFooter
@@ -22,6 +26,7 @@ import ai.opencode.feature.drawer.isPinned
 import ai.opencode.feature.drawer.placeholderSession
 import ai.opencode.feature.drawer.recentSessionsFirst
 import ai.opencode.feature.drawer.statusSnapshot
+import ai.opencode.feature.drawer.drawerRowStatus
 import ai.opencode.feature.drawer.style.DrawerSectionHeaderKind
 import ai.opencode.server.OpenCodeServer
 import ai.opencode.server.model.OpenCodeProject
@@ -132,6 +137,8 @@ data class DrawerListRow(
     val canMoveUp: Boolean = false,
     val canMoveDown: Boolean = false,
     val archived: Boolean = false,
+    /** Fork: model, effort, speed and context usage for the row's third line; null without a model. */
+    val status: DrawerRowStatus? = null,
 ) {
     enum class Unsent { Sending, Failed }
 
@@ -160,6 +167,12 @@ data class DrawerListRow(
             }
             if (status.isNotEmpty()) parts += status
             if (design.showProject && project != null) parts += project.name
+            this.status?.let { rowStatus ->
+                parts += rowStatus.model
+                rowStatus.effort?.let { parts += it }
+                rowStatus.tokensPerSecond?.let { parts += localized(R.string.drawer_row_speed_state, ComposerStatusText.speed(it)) }
+                rowStatus.contextFraction?.let { parts += localized(R.string.drawer_row_context_state, SessionContextRing.percent(it)) }
+            }
             if (time.isNotEmpty()) parts += time
             return parts.joinToString(", ")
         }
@@ -187,6 +200,8 @@ data class DrawerListInputs(
     /** The rows chosen in selection mode ([DrawerSelection]). */
     val checkedIDs: Set<String> = emptySet(),
     val sessionList: DrawerSessionListOptions = DrawerSessionListOptions(),
+    /** Fork: remembered model display names by server ID (`ModelDisplayNames.modelDisplayNamesByServer`). */
+    val modelDisplayNames: Map<String, ModelDisplayNames> = emptyMap(),
 )
 
 data class DrawerSessionListOptions(
@@ -305,6 +320,7 @@ data class DrawerListModel(
                 serverNote = state.serverSwitchNote
             }
             val status = state.statusSnapshot()
+            val modelDisplayNames = inputs.modelDisplayNames[state.server.persistenceID] ?: ModelDisplayNames()
             // Sessions being archived leave the count at once, as they leave the list.
             val archiving = state.inboxSidebarStatus.archivedIDs
             val catchUpSessions = state.sessions.filter { it.id !in archiving && status.needsCatchUp(it) }
@@ -374,6 +390,7 @@ data class DrawerListModel(
                     hiddenUntilReply = untilReply,
                     canHide = sort == SidebarSort.Recent && session.id !in hidden,
                     canUnhide = session.id in hidden,
+                    status = state.drawerRowStatus(session, modelDisplayNames),
                 )
             }
 

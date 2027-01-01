@@ -43,13 +43,13 @@ internal fun HomeFeature.cancelBackgroundTranscriptReads(
 ): Reduced<HomeFeature.State, HomeFeature.Action> {
     val cancelledCached = state.refreshingTranscripts - including
     val refreshing = state.refreshingTranscripts + including
-    var s = state.copy(refreshingTranscripts = emptySet(), fetchingTranscripts = emptySet())
+    var s = state.copy(refreshingTranscripts = emptySet(), fetchingTranscripts = emptySet(), sessionContextReads = emptySet())
     if (including.isNotEmpty()) s = s.copy(dirtyCachedTranscriptIDs = s.dirtyCachedTranscriptIDs.filterNot { it in including })
     for (sessionID in cancelledCached.sorted()) s = s.notingDirtyCachedTranscript(sessionID)
     val cancelCached = refreshing.sorted().map { HomeFeature.CancelID.CachedTranscript(it) }
     return Reduced(
         s,
-        Effect.cancel(listOf<Any>(HomeFeature.CancelID.Prefetch, HomeFeature.CancelID.ActiveAncestry) + cancelCached),
+        Effect.cancel(listOf<Any>(HomeFeature.CancelID.Prefetch, HomeFeature.CancelID.ActiveAncestry, HomeFeature.CancelID.SessionContextStats) + cancelCached),
     )
 }
 
@@ -60,7 +60,11 @@ internal fun HomeFeature.cancelBackgroundTranscriptReads(
 internal fun HomeFeature.settleForegroundTranscriptLoad(state: HomeFeature.State): Reduced<HomeFeature.State, HomeFeature.Action> {
     if (!state.isConnected || state.isInitialTranscriptInFlight) return Reduced(state)
     val drained = drainDirtyCachedTranscripts(state)
-    return Reduced(drained.state, Effect.merge(resolveActiveAncestry(state), drained.effect))
+    val contextReads = startSessionContextReads(drained.state)
+    return Reduced(
+        contextReads.state,
+        Effect.merge(resolveActiveAncestry(state), drained.effect, contextReads.effect),
+    )
 }
 
 internal fun HomeFeature.drainDirtyCachedTranscripts(state: HomeFeature.State): Reduced<HomeFeature.State, HomeFeature.Action> {

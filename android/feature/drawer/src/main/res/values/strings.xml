@@ -144,6 +144,10 @@
     <string name="drawer_row_failed_state">Failed</string>
     <string name="drawer_row_unsent_failed_state">Couldn’t send</string>
     <string name="drawer_row_unsent_sending_state">Sending</string>
+    <!-- Fork: drawer row model, speed and context metadata -->
+    <string name="drawer_row_context_usage">%1$d%% ctx</string>
+    <string name="drawer_row_context_state">%1$d%% context used</string>
+    <string name="drawer_row_speed_state">%1$s tokens per second</string>
 
     <!-- Errors -->
     <string name="drawer_delete_session_error">Couldn’t delete “%1$s”</string>

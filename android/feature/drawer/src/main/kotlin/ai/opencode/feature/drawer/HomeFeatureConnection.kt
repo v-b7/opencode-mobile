@@ -401,6 +401,9 @@ private fun HomeFeature.snapshotRefreshed(state: State, action: Action.SnapshotR
         s = refreshed.state
         retry = refreshed.effect
     }
+    // Fork: rows show context usage and speed, read after the snapshot while the drawer is open.
+    val contextReads = startSessionContextReads(s)
+    s = contextReads.state
     val voiceSnapshot = Effect.merge(
         voiceNotified.effect,
         Effect.cancel(HomeFeature.CancelID.SnapshotRetry),
@@ -440,10 +443,14 @@ private fun HomeFeature.snapshotRefreshed(state: State, action: Action.SnapshotR
                 if (detail.isExternallyActive == runState) Effect.none()
                 else sendToDetail(s, SessionFeature.Action.ExternalRunStateChanged(runState)),
                 detailReconnected,
+                contextReads.effect,
             ),
         )
     }
-    return Reduced(s, Effect.merge(attention, ancestry, prefetch, drained.effect, voiceSnapshot, detailActivity, subagentRuns, searchesServer, detailReconnected))
+    return Reduced(
+        s,
+        Effect.merge(attention, ancestry, prefetch, drained.effect, voiceSnapshot, detailActivity, subagentRuns, searchesServer, detailReconnected, contextReads.effect),
+    )
 }
 
 private fun HomeFeature.activeAncestryResolved(state: State, resolved: Map<String, String>): HomeReduced {

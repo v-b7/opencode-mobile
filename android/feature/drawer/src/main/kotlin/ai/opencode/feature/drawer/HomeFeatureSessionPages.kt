@@ -151,7 +151,8 @@ internal fun HomeFeature.reduceSessionPages(state: State, action: SessionPagesAc
                 AppLog.network.error { "drawer older sessions failed ${logSummary(action.result.exceptionOrNull())}" }
                 s = s.copy(sessionPages = s.sessionPages.copy(older = s.sessionPages.older.copy(failed = true)))
             }
-            return Reduced(s)
+            val contextReads = startSessionContextReads(s)
+            return Reduced(contextReads.state, contextReads.effect)
         }
 
         is SessionPagesAction.SearchLoaded -> {
@@ -180,7 +181,8 @@ internal fun HomeFeature.reduceSessionPages(state: State, action: SessionPagesAc
                 search = search.copy(page = search.page.copy(failed = true, next = next))
             }
             s = s.copy(sessionPages = s.sessionPages.copy(search = search))
-            return Reduced(s)
+            val contextReads = startSessionContextReads(s)
+            return Reduced(contextReads.state, contextReads.effect)
         }
     }
 }

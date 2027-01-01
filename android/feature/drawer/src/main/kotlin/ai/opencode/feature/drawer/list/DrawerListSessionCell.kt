@@ -452,9 +452,11 @@ private fun DesignedRowBody(
 ) {
     val colors = OpenCodeTheme.colors
     val showTile = design.showTile && row.project != null
-    val verticalPadding = if (design.twoLine) 7.dp else 0.dp
+    val verticalPadding = if (design.twoLine || row.status != null) 7.dp else 0.dp
     val metaStyle = OpenCodeTextStyles.caption1
     val ageStyle = remember(metaStyle) { DrawerListFonts.monospacedDigits(metaStyle) }
+    val statusStyle = OpenCodeTextStyles.caption2
+    val statusDigitsStyle = remember(statusStyle) { DrawerListFonts.monospacedDigits(statusStyle) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -572,6 +574,9 @@ private fun DesignedRowBody(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+            row.status?.let { status ->
+                DrawerRowStatusLine(status = status, style = statusStyle, digitsStyle = statusDigitsStyle)
             }
         }
     }

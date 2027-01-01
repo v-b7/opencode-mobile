@@ -626,6 +626,8 @@ fun HomeFeature.State.purgingSession(sessionID: String): HomeFeature.State {
         fetchingTranscripts = fetchingTranscripts - sessionID,
         dirtyCachedTranscriptIDs = dirtyCachedTranscriptIDs - sessionID,
         transcriptReadAt = transcriptReadAt - sessionID,
+        sessionContextStats = sessionContextStats - sessionID,
+        sessionContextReads = sessionContextReads - sessionID,
         sessionSnapshots = (sessionSnapshots - sessionID).mapValues { (_, snapshot) ->
             // A deleted subagent's requests leave the cached family too.
             snapshot.copy(family = snapshot.family.filterNot { it.id == sessionID })
@@ -639,6 +641,7 @@ fun HomeFeature.State.purgingSession(sessionID: String): HomeFeature.State {
     )
     val serverID = server.persistenceID
     ServerSharedKeys.cachedTranscriptSnapshots().update { it.removeEntry(serverID, sessionID) }
+    SessionContextStatsStore.remove(serverID, sessionID)
     // The deleted session's saved draft goes too.
     dependency(ComposerPersistence).removeSession(serverID, sessionID)
     val agentModels = shared(ServerSharedKeys.sessionAgentModels)

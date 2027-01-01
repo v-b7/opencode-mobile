@@ -71,18 +71,25 @@ internal fun HomeFeature.reduceDrawer(state: State, action: Action): HomeReduced
             return Reduced(if (state.settings != null) state else state.presentingSettings(SettingsFeature.State.focusingServers(state.server)))
 
         is Action.SessionDrawerArrived -> {
-            var s = state.copy(isDrawerOpen = action.isOpen)
-            // Server Flow: a switch-back note is seen once, with the drawer.
-            if (!action.isOpen) return Reduced(s.copy(serverSwitchNote = null))
             // The reader is about to choose a session: read the likeliest ones again now, so the
             // one they open already has what's new (ahead of any read still waiting out its delay).
+            // Fork: the drawer's row metadata reads live while it is open.
+            if (!action.isOpen) {
+                return Reduced(
+                    state.copy(isDrawerOpen = false, serverSwitchNote = null, sessionContextReads = emptySet()),
+                    Effect.cancel(HomeFeature.CancelID.SessionContextStats),
+                )
+            }
+            var s = state.copy(isDrawerOpen = true)
             val likely = s.sessionsByPriority().take(HomeFeature.prefetchCount).map { it.id }
             val effects = likely.map { id ->
                 val reduced = refreshCachedTranscript(s, id, freshFor = freshFor(5), force = true)
                 s = reduced.state
                 reduced.effect
             }
-            return Reduced(s, Effect.merge(effects))
+            val contextReads = startSessionContextReads(s)
+            s = contextReads.state
+            return Reduced(s, Effect.merge(effects + contextReads.effect))
         }
 
         // The tap usually follows within a few hundred milliseconds.
