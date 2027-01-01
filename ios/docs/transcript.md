@@ -729,8 +729,9 @@ change must keep, and the tests that pin them.
   (`TranscriptEntry.entryStart`). Once drawn, `retainRenderedWindowStart` keeps the
   window's first row through updates; a row removed below it shrinks the window rather
   than pulling an earlier row (and its reply's end) into view (`TranscriptWindowTests`).
-  The window only grows while the reader pages back. Once a browsing reader is back at
-  the end (Jump to latest, scrolling down, a send) for `windowResetDelay` (2 s, past any
+  The window only grows while the reader pages back, each page counted from its first
+  row, so one always gets past a tool group longer than a page. Once a browsing reader is
+  back at the end (Jump to latest, scrolling down, a send) for `windowResetDelay` (2 s, past any
   glide, scaled with animation slow motion and the lab's jump slow motion),
   `renderedWindowSettled` lets go of the paged rows above: the last
   `settledWindowEntries` (45, more than a 13" iPad screen) entries, at least
@@ -752,7 +753,9 @@ change must keep, and the tests that pin them.
   flight. Wire-decoded initial windows capture `cursor.next` alongside context usage
   (`TranscriptContextCapture`) and transition `earlierHistory` directly to
   `.exhausted` or `.paging(cursor:)` without an overlap re-fetch; `authoritativeRefresh`
-  reads `getSession` and `transcriptWithContextUsageAndCursor` in parallel. Later
+  reads `getSession` and `transcriptWithContextUsageAndCursor` in parallel. Single-message
+  settlement reads capture their own context reading the same way and skip the parallel
+  `limit=8` window read when that message decides it. Later
   updates arrive like any content, and a disjoint window replacement lands on the new
   end.
 

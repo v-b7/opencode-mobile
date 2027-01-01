@@ -628,7 +628,7 @@ OpenCode yet? and Or run this in a terminal with Paste); the saved-server list i
   up into Pinned to pin it at that index, drag within Pinned to reorder, or drag a pinned
   row down into Recents to unpin (`DrawerPinDrag`, `HomeFeature.Action.drawerRowDropped`,
   `drawerRowDropReleased`, `drawerPinZoneCrossed`, `drawerPinSlotChanged`,
-  `-lab-pin-drag-trace`). When nothing is pinned yet, dragging an unpinned row upward opens
+  `-lab-pin-drag-trace`). Dragging works in both flat (`Don’t Group`) and `Status` grouping while `Pinned` and the active body sections are expanded (or while searching), with single-line rows, `Recent` sort, and no custom sections; `DrawerPinDrag.LayoutPlan` derives current and toggled vertical offsets from `SidebarProjection`. When nothing is pinned yet, dragging an unpinned row upward opens
   a “Drop to Pin” row at the top of the list (`DrawerEmptyPinDropZone`) that collapses
   smoothly if cancelled. VoiceOver custom actions Pin/Unpin and Move Up/Move Down reorder.
   Reuse legacy `followed-sessions.json`.
@@ -973,8 +973,11 @@ Tests: `SessionOpeningTests`, `SessionOpeningRowsTests`.
   across the square, and a circle-only target let corner taps press it and open nothing
   (`testHeaderControlsTakeTapsInsideTheEdgeContainer`). Context usage (the Session
   sheet's Context row) is read from the first 8
-  messages of the page refresh transcript response (no second message fetch) and on
-  settlement after `session.step.ended` (`limit=8`), never by polling.
+  messages of the page refresh transcript response (no second message fetch). After
+  `session.step.ended` it comes from the settled message response itself when that
+  message is the newest decision point, falling back to the `limit=8` window read
+  when it has no usage, is not the newest, is a compaction, or a revert is staged; never
+  by polling.
 - **Send Feedback** (the session header's **…** menu, `session-menu-feedback`): see
   [Send Feedback](#send-feedback).
 - **Report a Problem** (Developer Mode only, in the session header's **…** menu): opens a
